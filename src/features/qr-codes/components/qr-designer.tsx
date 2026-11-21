@@ -62,10 +62,10 @@ export function QrDesigner({ qrCodeId, data, fileName, initialStyle }: Props) {
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,280px)_1fr]">
-      <div className="flex flex-col gap-3 md:sticky md:top-24 md:self-start">
+    <div className="grid gap-8 md:grid-cols-[minmax(0,280px)_1fr] lg:gap-10">
+      <div className="flex flex-col gap-4 md:sticky md:top-24 md:self-start">
         <QrPreview data={data} style={style} label={`${t.preview}: ${data}`} />
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           <Button
             type="button"
             size="lg"

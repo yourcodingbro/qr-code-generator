@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createCookieIdentity, deriveVisitorHash } from "@/lib/analytics/visitor-hash";
 import type { ScanRecord } from "@/lib/analytics/record-scan";
 
-import { handleQrRedirect, type RedirectDeps, type RedirectQrCode } from "./handle-qr-redirect";
+import {
+  handleQrRedirect,
+  type RedirectDeps,
+  type RedirectQrCode,
+} from "@/lib/redirect/handle-qr-redirect";
 
 const SECRET = "test-secret-test-secret-test-secret-1234";
 const SLUG = "a8K2mP7xQs";

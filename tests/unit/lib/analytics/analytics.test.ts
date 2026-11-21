@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { toChartData } from "./chart-series";
-import { identifyVisitor, isValidCookieIdentity, visitorCookieOptions } from "./identify-visitor";
-import { isBotRequest, parseUserAgent } from "./parse-user-agent";
-import { createCookieIdentity, deriveVisitorHash } from "./visitor-hash";
+import { toChartData } from "@/lib/analytics/chart-series";
+import {
+  identifyVisitor,
+  isValidCookieIdentity,
+  visitorCookieOptions,
+} from "@/lib/analytics/identify-visitor";
+import { isBotRequest, parseUserAgent } from "@/lib/analytics/parse-user-agent";
+import { createCookieIdentity, deriveVisitorHash } from "@/lib/analytics/visitor-hash";
 
 const SECRET = "test-secret-test-secret-test-secret-1234";
 const IPHONE =

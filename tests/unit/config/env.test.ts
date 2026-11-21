@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getPublicEnv } from "./env";
-import { getServerEnv } from "./server-env";
+import { getPublicEnv } from "@/config/env";
+import { getServerEnv } from "@/config/server-env";
 
 const PUBLISHABLE = "sb_publishable_test123";
 const SECRET = "sb_secret_test456";

@@ -14,7 +14,7 @@ vi.mock("qr-code-styling", () => ({
 
 import { EYE_FRAME_STYLES, type EyeFrameStyle } from "@/lib/qr/qr-style";
 
-import { StyleTilePicker } from "./style-tile-picker";
+import { StyleTilePicker } from "@/features/qr-codes/components/style/style-tile-picker";
 
 function Harness() {
   const [value, setValue] = useState<EyeFrameStyle>("square");

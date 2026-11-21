@@ -12,11 +12,13 @@ import { CopyButton } from "@/features/qr-codes/components/copy-button";
 import { QrActiveSwitch } from "@/features/qr-codes/components/qr-active-switch";
 import { QrCodeForm } from "@/features/qr-codes/components/qr-code-form";
 import { QrDesigner } from "@/features/qr-codes/components/qr-designer";
+import { qrEditorCardClass } from "@/features/qr-codes/components/qr-editor-spacing";
 import { QrStatusBadge } from "@/features/qr-codes/components/qr-status-badge";
 import { getQrCode } from "@/features/qr-codes/queries/qr-code-queries";
 import { formatDateTime } from "@/lib/format";
 import { buildRedirectUrl } from "@/lib/qr/create-slug";
 import { parseQrStyle } from "@/lib/qr/qr-style";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: messages.qr.details };
 
@@ -48,21 +50,21 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
         }
       />
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-3">
-          <Card>
+      <div className="grid gap-6 lg:grid-cols-5 lg:gap-8">
+        <div className="space-y-6 lg:col-span-3 lg:space-y-8">
+          <Card className={qrEditorCardClass}>
             <CardHeader>
               <CardTitle>{t.redirectUrl}</CardTitle>
               <CardDescription>{t.redirectHint}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-4">
               <code
                 className="block rounded-lg border bg-background/60 px-3 py-2 font-mono text-sm break-all"
                 data-testid="redirect-url"
               >
                 {redirectUrl}
               </code>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-3">
                 <CopyButton value={redirectUrl} />
                 <Button asChild variant="ghost" size="lg">
                   <a href={redirectUrl} target="_blank" rel="noopener noreferrer">
@@ -73,7 +75,7 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className={qrEditorCardClass}>
             <CardHeader>
               <CardTitle>{t.edit}</CardTitle>
             </CardHeader>
@@ -87,8 +89,8 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
           </Card>
         </div>
 
-        <div className="space-y-6 lg:col-span-2">
-          <Card>
+        <div className="space-y-6 lg:col-span-2 lg:space-y-8">
+          <Card className={qrEditorCardClass}>
             <CardHeader>
               <CardTitle>{t.status}</CardTitle>
               <CardDescription id={`active-${qr.id}-hint`}>{t.activeHint}</CardDescription>
@@ -97,9 +99,9 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
               <QrActiveSwitch qrCodeId={qr.id} isActive={qr.is_active} />
             </CardContent>
           </Card>
-          <Card>
+          <Card className={qrEditorCardClass}>
             <CardContent>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
                 <dt className="text-muted-foreground">{t.createdAt}</dt>
                 <dd>{formatDateTime(qr.created_at)}</dd>
                 <dt className="text-muted-foreground">{t.updatedAt}</dt>
@@ -109,7 +111,7 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
           </Card>
         </div>
 
-        <Card className="lg:col-span-5">
+        <Card className={cn(qrEditorCardClass, "lg:col-span-5")}>
           <CardHeader>
             <CardTitle>{t.preview}</CardTitle>
             <CardDescription>{t.redirectHint}</CardDescription>

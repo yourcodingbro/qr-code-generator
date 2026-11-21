@@ -1,4 +1,4 @@
-import { LogOut, Settings, UserRound } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -12,11 +12,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { messages } from "@/config/messages";
 import { signOut } from "@/features/auth/actions/auth-actions";
-import { getCurrentUser } from "@/features/auth/queries";
+import { UserAvatar } from "@/features/profile/components/user-avatar";
+import { getCurrentProfile } from "@/features/profile/queries";
+import { FALLBACK_DISPLAY_NAME, initialsOf } from "@/lib/profile/resolve-profile";
 
 export async function UserMenu() {
-  const user = await getCurrentUser();
-  const email = user?.email ?? messages.nav.account;
+  // Request-time (connection() inside getCurrentUser); re-read after profile changes.
+  const profile = await getCurrentProfile();
+  const name = profile?.displayName ?? FALLBACK_DISPLAY_NAME;
+  const avatar = profile?.avatar ?? { src: null, initials: initialsOf(name) };
+  const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ");
 
   return (
     <DropdownMenu>
@@ -24,16 +29,21 @@ export async function UserMenu() {
         <Button
           variant="outline"
           size="lg"
-          className="max-w-56 gap-2"
-          aria-label={messages.nav.account}
+          className="h-10 max-w-56 gap-2 pl-1.5"
+          aria-label={`${messages.nav.account}: ${name}`}
         >
-          <UserRound aria-hidden />
-          <span className="truncate">{email}</span>
+          <UserAvatar avatar={avatar} className="size-7" />
+          <span className="truncate" data-testid="user-menu-name">
+            {name}
+          </span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="truncate font-normal text-muted-foreground">
-          {email}
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="grid gap-0.5 font-normal">
+          <span className="truncate font-medium text-foreground">{fullName || name}</span>
+          {profile?.email && (
+            <span className="truncate text-xs text-muted-foreground">{profile.email}</span>
+          )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

@@ -107,7 +107,7 @@ export function StyleTilePicker<T extends string>({
       value={value}
       onValueChange={(v) => onChange(v as T)}
       // Never more than four per row; two on very narrow phones so tiles stay tappable.
-      className="grid grid-cols-2 gap-2.5 min-[380px]:grid-cols-3 sm:grid-cols-4"
+      className="flex items-center gap-3"
     >
       {options.map((option) => {
         const name = messages.styleNames[option as StyleName] ?? option;
@@ -118,7 +118,7 @@ export function StyleTilePicker<T extends string>({
             aria-label={messages.qr.styleOption(label, name)}
             title={name}
             className={cn(
-              "group relative flex min-h-24 flex-col items-center justify-center gap-2 rounded-lg border bg-background/40 px-3 py-4 text-muted-foreground transition-colors outline-none",
+              "group relative flex size-20 flex-col items-center justify-center gap-2 rounded-lg border bg-background/40 px-3 py-4 text-muted-foreground transition-colors outline-none",
               "hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/60",
               "data-[state=checked]:border-primary data-[state=checked]:bg-primary/15 data-[state=checked]:text-foreground",
             )}
@@ -126,7 +126,7 @@ export function StyleTilePicker<T extends string>({
             <span className="size-10 shrink-0">
               <Swatch kind={kind} type={option} />
             </span>
-            <span className="line-clamp-2 text-center text-[0.7rem] leading-tight">{name}</span>
+            <span className="sr-only">{name}</span>
             <RadioGroup.Indicator className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground shadow">
               <Check className="size-3.5" aria-hidden />
             </RadioGroup.Indicator>

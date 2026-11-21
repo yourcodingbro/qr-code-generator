@@ -22,7 +22,7 @@ vi.mock("qr-code-styling", () => ({
   },
 }));
 
-import { QrCodeCreateForm } from "./qr-code-create-form";
+import { QrCodeCreateForm } from "@/features/qr-codes/components/qr-code-create-form";
 
 const BASE = "https://qr.yourcodingbro.com";
 

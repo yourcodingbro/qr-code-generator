@@ -49,8 +49,8 @@ async function logoToDataUrl(file: File): Promise<string | null> {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-3 text-sm font-medium">{title}</legend>
+    <fieldset className="grid gap-4">
+      <legend className="mb-4 text-sm font-medium">{title}</legend>
       {children}
     </fieldset>
   );
@@ -86,40 +86,10 @@ export function QrStyleControls({
   }
 
   return (
-    <div className="grid gap-6">
-      <Section title={t.dotStyle}>
-        <StyleTilePicker
-          kind="dot"
-          label={t.dotStyle}
-          options={DOT_STYLES}
-          value={value.dotStyle}
-          onChange={(v) => set("dotStyle", v)}
-        />
-      </Section>
-      <Separator />
-      <Section title={t.eyeFrameStyle}>
-        <StyleTilePicker
-          kind="eyeFrame"
-          label={t.eyeFrameStyle}
-          options={EYE_FRAME_STYLES}
-          value={value.eyeFrameStyle}
-          onChange={(v) => set("eyeFrameStyle", v)}
-        />
-      </Section>
-      <Separator />
-      <Section title={t.eyeInnerStyle}>
-        <StyleTilePicker
-          kind="eyeInner"
-          label={t.eyeInnerStyle}
-          options={EYE_INNER_STYLES}
-          value={value.eyeInnerStyle}
-          onChange={(v) => set("eyeInnerStyle", v)}
-        />
-      </Section>
-      <Separator />
-      <Section title={t.sizeSection}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="grid gap-2">
+    <div className="grid gap-8 lg:gap-10">
+      <Section title="">
+        <div className="grid gap-6 sm:grid-cols-2 sm:gap-12">
+          <div className="grid gap-3">
             <div className="flex items-center justify-between">
               <Label htmlFor={`${id}-margin`}>{t.margin}</Label>
               <output htmlFor={`${id}-margin`} className="font-mono text-sm tabular-nums">
@@ -142,7 +112,7 @@ export function QrStyleControls({
               {t.marginHint}
             </p>
           </div>
-          <div className="grid content-start gap-2">
+          <div className="grid content-start gap-3">
             <Label htmlFor={`${id}-size`}>{t.resolution}</Label>
             <Select
               value={String(value.size)}
@@ -170,51 +140,81 @@ export function QrStyleControls({
         </div>
       </Section>
       <Separator />
-      <Section title={t.colorsAndLogo}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <ColorInput
-            id={`${id}-fg`}
-            label={t.foreground}
-            value={value.foreground}
-            onChange={(v) => set("foreground", v)}
-          />
-          <ColorInput
-            id={`${id}-bg`}
-            label={t.background}
-            value={value.background}
-            onChange={(v) => set("background", v)}
-          />
-        </div>
-        <div className="grid gap-2">
-          <Label htmlFor={`${id}-logo`}>{t.logo}</Label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="lg" asChild>
-              <label htmlFor={`${id}-logo`} className="cursor-pointer">
-                <ImagePlus aria-hidden /> {t.logo}
-              </label>
-            </Button>
-            <input
-              id={`${id}-logo`}
-              type="file"
-              accept={ALLOWED_LOGO_TYPES.join(",")}
-              className="sr-only"
-              onChange={onLogoChange}
-              aria-describedby={`${id}-logo-hint`}
+      <Section title={t.dotStyle}>
+        <StyleTilePicker
+          kind="dot"
+          label={t.dotStyle}
+          options={DOT_STYLES}
+          value={value.dotStyle}
+          onChange={(v) => set("dotStyle", v)}
+        />
+      </Section>
+      <Section title={t.eyeFrameStyle}>
+        <StyleTilePicker
+          kind="eyeFrame"
+          label={t.eyeFrameStyle}
+          options={EYE_FRAME_STYLES}
+          value={value.eyeFrameStyle}
+          onChange={(v) => set("eyeFrameStyle", v)}
+        />
+      </Section>
+      <Section title={t.eyeInnerStyle}>
+        <StyleTilePicker
+          kind="eyeInner"
+          label={t.eyeInnerStyle}
+          options={EYE_INNER_STYLES}
+          value={value.eyeInnerStyle}
+          onChange={(v) => set("eyeInnerStyle", v)}
+        />
+      </Section>
+      <Separator />
+      <Section title="">
+        <div className="grid items-start gap-6 sm:grid-cols-2 sm:gap-12">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <ColorInput
+              id={`${id}-fg`}
+              label={t.foreground}
+              value={value.foreground}
+              onChange={(v) => set("foreground", v)}
             />
-            {value.logoDataUrl && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-                onClick={() => set("logoDataUrl", null)}
-              >
-                <X aria-hidden /> {t.removeLogo}
-              </Button>
-            )}
+            <ColorInput
+              id={`${id}-bg`}
+              label={t.background}
+              value={value.background}
+              onChange={(v) => set("background", v)}
+            />
           </div>
-          <p id={`${id}-logo-hint`} className="text-xs text-muted-foreground">
-            {t.logoHint}
-          </p>
+          <div className="grid gap-3">
+            <Label htmlFor={`${id}-logo`}>{t.logo}</Label>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="button" variant="outline" size="lg" asChild>
+                <label htmlFor={`${id}-logo`} className="cursor-pointer">
+                  <ImagePlus aria-hidden /> {t.logo}
+                </label>
+              </Button>
+              <input
+                id={`${id}-logo`}
+                type="file"
+                accept={ALLOWED_LOGO_TYPES.join(",")}
+                className="sr-only"
+                onChange={onLogoChange}
+                aria-describedby={`${id}-logo-hint`}
+              />
+              {value.logoDataUrl && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  onClick={() => set("logoDataUrl", null)}
+                >
+                  <X aria-hidden /> {t.removeLogo}
+                </Button>
+              )}
+            </div>
+            <p id={`${id}-logo-hint`} className="text-xs text-muted-foreground">
+              {t.logoHint}
+            </p>
+          </div>
         </div>
         {!readable && (
           <Alert variant="destructive" role="alert">
@@ -247,7 +247,7 @@ function ColorInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-3">
       <Label htmlFor={id}>{label}</Label>
       <div className="flex h-9 items-center gap-2 rounded-lg border bg-input/30 px-2">
         <input

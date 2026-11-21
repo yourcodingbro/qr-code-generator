@@ -21,7 +21,9 @@ import {
 } from "@/features/qr-codes/schemas/qr-code-schema";
 import { buildRedirectUrl, createQrSlug } from "@/lib/qr/create-slug";
 import { DEFAULT_QR_STYLE } from "@/lib/qr/qr-style";
+import { cn } from "@/lib/utils";
 
+import { qrEditorCardClass } from "./qr-editor-spacing";
 import { QrPreview } from "./style/qr-preview";
 import { QrStyleControls } from "./style/qr-style-controls";
 
@@ -85,15 +87,15 @@ export function QrCodeCreateForm({ qrBaseUrl }: { qrBaseUrl: string }) {
     <form
       onSubmit={(event) => void form.handleSubmit(submit)(event)}
       noValidate
-      className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start"
+      className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8"
     >
-      <div className="grid min-w-0 gap-6">
-        <Card>
+      <div className="grid min-w-0 gap-6 lg:gap-8">
+        <Card className={qrEditorCardClass}>
           <CardHeader>
             <CardTitle>{t.detailsSection}</CardTitle>
           </CardHeader>
           <CardContent>
-            <FieldGroup>
+            <FieldGroup className="gap-6">
               <Field data-invalid={Boolean(errors.name)}>
                 <FieldLabel htmlFor="qr-name">{t.name}</FieldLabel>
                 <Input
@@ -130,7 +132,7 @@ export function QrCodeCreateForm({ qrBaseUrl }: { qrBaseUrl: string }) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className={qrEditorCardClass}>
           <CardHeader>
             <CardTitle>{t.style}</CardTitle>
             <CardDescription>{t.saveStyleHint}</CardDescription>
@@ -146,14 +148,14 @@ export function QrCodeCreateForm({ qrBaseUrl }: { qrBaseUrl: string }) {
         </Card>
       </div>
 
-      <Card className="lg:sticky lg:top-24">
+      <Card className={cn(qrEditorCardClass, "lg:sticky lg:top-24")}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             {t.preview} <Badge variant="secondary">{t.previewBadge}</Badge>
           </CardTitle>
           <CardDescription>{t.previewPendingUrl}</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4">
+        <CardContent className="grid gap-5">
           <QrPreview data={previewUrl} style={style} label={`${t.preview}: ${previewUrl}`} />
           <code
             className="block rounded-lg border bg-background/60 px-3 py-2 font-mono text-xs break-all text-muted-foreground"

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.resolve(here, "../..");
+const root = path.resolve(here, "../../..");
 const migrationsDir = path.join(root, "supabase/migrations");
 
 /** Fresh in-process PostgreSQL with the Supabase stub and all migrations applied. */

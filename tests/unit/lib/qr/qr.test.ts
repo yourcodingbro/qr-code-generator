@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { buildRedirectUrl, createQrSlug, isValidQrSlug, QR_SLUG_PATTERN } from "./create-slug";
-import { validateDestinationUrl } from "./destination-url";
+import {
+  buildRedirectUrl,
+  createQrSlug,
+  isValidQrSlug,
+  QR_SLUG_PATTERN,
+} from "@/lib/qr/create-slug";
+import { validateDestinationUrl } from "@/lib/qr/destination-url";
 import {
   buildQrOptions,
   DEFAULT_QR_STYLE,
   isReadableColorPair,
   parseQrStyle,
   qrStyleSchema,
-} from "./qr-style";
+} from "@/lib/qr/qr-style";
 
 const BASE = "https://qr.yourcodingbro.com";
 

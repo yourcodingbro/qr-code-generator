@@ -6,7 +6,7 @@ vi.mock("@/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { exchangeCodeForSession } }),
 }));
 
-import { GET } from "./route";
+import { GET } from "@/app/auth/callback/route";
 
 function get(query: string) {
   return GET(new NextRequest(`https://qr.yourcodingbro.com/auth/callback${query}`));

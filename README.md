@@ -46,7 +46,8 @@ src/
   types/database.ts                   Supabase types
   proxy.ts                            session refresh + optimistic route protection
 supabase/migrations                   schema, indexes, RLS, functions
-tests/db                              migration/RLS/analytics tests (PGlite)
+tests/unit                            unit and component tests (mirrors src/ paths)
+tests/integration/db                  migration/RLS/analytics tests (PGlite)
 tests/e2e                             Playwright tests
 ```
 
@@ -219,8 +220,8 @@ npm run lint
 npm run format:check
 ```
 
-Database tests (`tests/db`) apply the real migrations to PGlite, an in-process PostgreSQL 17 build,
-with a small stub for Supabase's `auth` schema and roles (`tests/db/supabase-stub.sql`). They cover
+Database tests (`tests/integration/db`) apply the real migrations to PGlite, an in-process PostgreSQL 17 build,
+with a small stub for Supabase's `auth` schema and roles (`tests/integration/db/supabase-stub.sql`). They cover
 constraints, RLS, privileges, atomic recording and all analytics functions. PGlite has a single
 connection, so the "concurrent scans" test runs the calls through one connection; the race-safety
 itself comes from PostgreSQL's `INSERT … ON CONFLICT DO UPDATE` row locking.

@@ -53,7 +53,7 @@ export function QrCodeForm(props: Props) {
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <FieldGroup>
+      <FieldGroup className="gap-6">
         <Field data-invalid={Boolean(errors.name)}>
           <FieldLabel htmlFor="qr-name">{t.name}</FieldLabel>
           <Input

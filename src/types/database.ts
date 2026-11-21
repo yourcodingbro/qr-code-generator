@@ -39,6 +39,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      profiles: {
+        Row: {
+          avatar_type: string | null
+          avatar_url: string | null
+          created_at: string
+          first_name: string | null
+          id: string
+          last_name: string | null
+          preset_avatar_id: number | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_type?: string | null
+          avatar_url?: string | null
+          created_at?: string
+          first_name?: string | null
+          id: string
+          last_name?: string | null
+          preset_avatar_id?: number | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_type?: string | null
+          avatar_url?: string | null
+          created_at?: string
+          first_name?: string | null
+          id?: string
+          last_name?: string | null
+          preset_avatar_id?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       qr_codes: {
         Row: {
           created_at: string
@@ -204,6 +237,15 @@ export type Database = {
           operating_system: string
           total_count: number
           visitor_key: string
+        }[]
+      }
+      profile_seed: {
+        Args: { app_meta: Json; meta: Json }
+        Returns: {
+          avatar_type: string
+          avatar_url: string
+          first_name: string
+          last_name: string
         }[]
       }
       qr_visitor_key: {

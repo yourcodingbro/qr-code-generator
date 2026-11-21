@@ -10,7 +10,7 @@ vi.mock("@/supabase/browser", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { error: (m: string) => toastError(m) } }));
 
-import { GoogleSignInButton } from "./google-sign-in-button";
+import { GoogleSignInButton } from "@/features/auth/components/google-sign-in-button";
 
 beforeEach(() => {
   signInWithOAuth.mockReset();
