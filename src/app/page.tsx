@@ -1,69 +1,90 @@
-import Image from "next/image";
+import { ArrowRight, BarChart3, Link2, QrCode, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 
-export default function Home() {
+import { Logo } from "@/components/brand/logo";
+import { Button } from "@/components/ui/button";
+import { messages } from "@/config/messages";
+
+const features = [
+  {
+    icon: QrCode,
+    title: "Dinamikus QR-kódok",
+    text: "A nyomtatott kód változatlan marad – a cél URL bármikor módosítható.",
+  },
+  {
+    icon: BarChart3,
+    title: "Valós statisztikák",
+    text: "Napi egyedi és új látogatók, botok nélkül, Europe/Budapest idő szerint.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Adatvédelem elöl",
+    text: "Nyers IP-címet nem tárolunk; a látogatók anonim azonosítót kapnak.",
+  },
+];
+
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="flex min-h-dvh flex-col">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+        <Logo />
+        <nav className="flex items-center gap-2" aria-label="Fő navigáció">
+          <Button asChild variant="ghost" size="lg">
+            <Link href="/login">{messages.nav.login}</Link>
+          </Button>
+          <Button asChild size="lg">
+            <Link href="/register">{messages.nav.register}</Link>
+          </Button>
+        </nav>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 sm:px-6">
+        <section className="flex flex-col items-center py-16 text-center sm:py-24">
+          <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-[oklch(0.82_0.1_258)]">
+            <Link2 className="size-3.5" aria-hidden />
+            qr.yourcodingbro.com/r/…
+          </span>
+          <h1 className="max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+            QR-kódok, amelyek{" "}
+            <span className="bg-gradient-to-r from-[oklch(0.75_0.15_250)] to-[oklch(0.7_0.17_280)] bg-clip-text text-transparent">
+              veled együtt változnak
+            </span>
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-6 max-w-xl text-lg text-pretty text-muted-foreground">
+            {messages.brand.tagline} Hozz létre permanens QR-linket, módosítsd a célját
+            újranyomtatás nélkül, és nézd meg, hányan nyitották meg.
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            <Button asChild size="lg" className="h-11 px-5 text-base">
+              <Link href="/register">
+                Kezdés ingyen <ArrowRight data-icon="inline-end" />
+              </Link>
+            </Button>
+            <Button asChild size="lg" variant="outline" className="h-11 px-5 text-base">
+              <Link href="/login">{messages.nav.login}</Link>
+            </Button>
+          </div>
+        </section>
+
+        <section className="grid gap-4 pb-20 sm:grid-cols-3" aria-label="Funkciók">
+          {features.map(({ icon: Icon, title, text }) => (
+            <div key={title} className="rounded-xl border bg-card/60 p-6">
+              <Icon className="mb-4 size-6 text-[oklch(0.75_0.15_255)]" aria-hidden />
+              <h2 className="font-medium">{title}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+            </div>
+          ))}
+        </section>
       </main>
+
+      <footer className="border-t">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:justify-between sm:px-6">
+          <span>© {messages.brand.name}</span>
+          <Link href="/privacy" className="rounded hover:text-foreground">
+            {messages.nav.privacy}
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

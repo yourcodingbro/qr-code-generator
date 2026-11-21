@@ -1,0 +1,129 @@
+import { ArrowLeft, BarChart3, ExternalLink } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getPublicEnv } from "@/config/env";
+import { messages } from "@/config/messages";
+import { CopyButton } from "@/features/qr-codes/components/copy-button";
+import { QrActiveSwitch } from "@/features/qr-codes/components/qr-active-switch";
+import { QrCodeForm } from "@/features/qr-codes/components/qr-code-form";
+import { QrDesigner } from "@/features/qr-codes/components/qr-designer";
+import { QrStatusBadge } from "@/features/qr-codes/components/qr-status-badge";
+import { getQrCode } from "@/features/qr-codes/queries/qr-code-queries";
+import { formatDateTime } from "@/lib/format";
+import { buildRedirectUrl } from "@/lib/qr/create-slug";
+import { parseQrStyle } from "@/lib/qr/qr-style";
+
+export const metadata: Metadata = { title: messages.qr.details };
+
+export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard/qr-codes/[id]">) {
+  const { id } = await params;
+  const qr = await getQrCode(id);
+  if (!qr) notFound();
+
+  const qrBaseUrl = getPublicEnv().NEXT_PUBLIC_QR_BASE_URL;
+  const redirectUrl = buildRedirectUrl(qr.slug, qrBaseUrl);
+  const t = messages.qr;
+
+  return (
+    <>
+      <Button asChild variant="ghost" size="sm" className="mb-3 -ml-2">
+        <Link href="/dashboard/qr-codes">
+          <ArrowLeft aria-hidden /> {t.back}
+        </Link>
+      </Button>
+      <PageHeader
+        title={qr.name}
+        description={<QrStatusBadge isActive={qr.is_active} />}
+        actions={
+          <Button asChild size="lg">
+            <Link href={`/dashboard/qr-codes/${qr.id}/analytics`}>
+              <BarChart3 aria-hidden /> {t.statistics}
+            </Link>
+          </Button>
+        }
+      />
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="space-y-6 lg:col-span-3">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.redirectUrl}</CardTitle>
+              <CardDescription>{t.redirectHint}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <code
+                className="block rounded-lg border bg-background/60 px-3 py-2 font-mono text-sm break-all"
+                data-testid="redirect-url"
+              >
+                {redirectUrl}
+              </code>
+              <div className="flex flex-wrap gap-2">
+                <CopyButton value={redirectUrl} />
+                <Button asChild variant="ghost" size="lg">
+                  <a href={redirectUrl} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink aria-hidden /> {t.open}
+                  </a>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.edit}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <QrCodeForm
+                qrCodeId={qr.id}
+                qrBaseUrl={qrBaseUrl}
+                defaultValues={{ name: qr.name, destinationUrl: qr.destination_url }}
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6 lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.status}</CardTitle>
+              <CardDescription id={`active-${qr.id}-hint`}>{t.activeHint}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <QrActiveSwitch qrCodeId={qr.id} isActive={qr.is_active} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">{t.createdAt}</dt>
+                <dd>{formatDateTime(qr.created_at)}</dd>
+                <dt className="text-muted-foreground">{t.updatedAt}</dt>
+                <dd>{formatDateTime(qr.updated_at)}</dd>
+              </dl>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="lg:col-span-5">
+          <CardHeader>
+            <CardTitle>{t.preview}</CardTitle>
+            <CardDescription>{t.redirectHint}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <QrDesigner
+              qrCodeId={qr.id}
+              data={redirectUrl}
+              fileName={`qr-${qr.slug}`}
+              initialStyle={parseQrStyle(qr.style)}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}

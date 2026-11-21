@@ -1,0 +1,31 @@
+import { after, type NextRequest } from "next/server";
+
+import { getPublicEnv } from "@/config/env";
+import { getAnalyticsSecret } from "@/config/server-env";
+import { recordScan } from "@/lib/analytics/record-scan";
+import { handleQrRedirect } from "@/lib/redirect/handle-qr-redirect";
+import { getSupabaseAdminClient } from "@/supabase/admin";
+
+// Public, unauthenticated redirect: /r/[slug] -> current destination (HTTP 302).
+export async function GET(request: NextRequest, ctx: RouteContext<"/r/[slug]">) {
+  const { slug } = await ctx.params;
+
+  return handleQrRedirect(request, slug, {
+    findQrCodeBySlug: async (value) => {
+      const { data, error } = await getSupabaseAdminClient()
+        .from("qr_codes")
+        .select("id, destination_url, is_active")
+        .eq("slug", value)
+        .maybeSingle();
+      if (error) throw new Error(`lookup failed (${error.code})`);
+      return data
+        ? { id: data.id, destinationUrl: data.destination_url, isActive: data.is_active }
+        : null;
+    },
+    recordScan: (record) => recordScan(getSupabaseAdminClient(), record),
+    schedule: (task) => after(task),
+    analyticsSecret: getAnalyticsSecret(),
+    qrBaseUrl: getPublicEnv().NEXT_PUBLIC_QR_BASE_URL,
+    isProduction: process.env.NODE_ENV === "production",
+  });
+}
