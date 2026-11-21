@@ -14,12 +14,12 @@ vi.mock("qr-code-styling", () => ({
 
 import { EYE_FRAME_STYLES, type EyeFrameStyle } from "@/lib/qr/qr-style";
 
-import { StyleTilePicker } from "@/features/qr-codes/components/style/style-tile-picker";
+import { QrStylePicker } from "@/features/qr-codes/components/qr-style-picker";
 
 function Harness() {
   const [value, setValue] = useState<EyeFrameStyle>("square");
   return (
-    <StyleTilePicker
+    <QrStylePicker
       kind="eyeFrame"
       label="Sarokkeret stílusa"
       options={EYE_FRAME_STYLES}
@@ -29,7 +29,7 @@ function Harness() {
   );
 }
 
-describe("StyleTilePicker", () => {
+describe("QrStylePicker", () => {
   it("renders one labelled radio per supported style", () => {
     render(<Harness />);
     const group = screen.getByRole("radiogroup", { name: "Sarokkeret stílusa" });

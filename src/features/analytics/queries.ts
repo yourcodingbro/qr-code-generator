@@ -8,7 +8,7 @@ import type {
   QrSummary,
   VisitorEvent,
   VisitorRow,
-} from "@/features/qr-codes/types";
+} from "@/features/analytics/types";
 import { createSupabaseServerClient } from "@/supabase/server";
 
 // All aggregation happens in PostgreSQL. Each RPC verifies ownership and

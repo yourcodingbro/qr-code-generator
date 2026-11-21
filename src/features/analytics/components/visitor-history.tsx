@@ -1,5 +1,5 @@
 import { messages } from "@/config/messages";
-import type { VisitorEvent } from "@/features/qr-codes/types";
+import type { VisitorEvent } from "@/features/analytics/types";
 import { formatCountry, formatDateTime } from "@/lib/format";
 
 import { deviceLabel } from "./visitors-table";

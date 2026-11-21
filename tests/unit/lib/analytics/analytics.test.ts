@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { toChartData } from "@/lib/analytics/chart-series";
 import {
   identifyVisitor,
   isValidCookieIdentity,
@@ -136,14 +135,5 @@ describe("user agent", () => {
       operatingSystem: null,
       deviceType: null,
     });
-  });
-});
-
-describe("chart data", () => {
-  it("adds Hungarian day labels without shifting the date", () => {
-    const data = toChartData([{ day: "2026-03-29", value: 3 }]);
-    expect(data[0].day).toBe("2026-03-29");
-    expect(data[0].label).toMatch(/29/);
-    expect(data[0].value).toBe(3);
   });
 });

@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { messages } from "@/config/messages";
-import type { VisitorRow } from "@/features/qr-codes/types";
+import type { VisitorRow } from "@/features/analytics/types";
 import { formatCountry, formatDateTime, formatNumber } from "@/lib/format";
 
 import { analyticsHref, type AnalyticsState } from "./analytics-href";

@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
 import { messages } from "@/config/messages";
-import { cn } from "@/lib/utils";
+import { cn, isPathWithin } from "@/lib/utils";
 
 const items = [
   { href: "/dashboard", label: messages.nav.dashboard, icon: LayoutDashboard, exact: true },
@@ -18,7 +18,7 @@ const items = [
 function isActive(pathname: string, href: string, exact: boolean) {
   if (exact) return pathname === href;
   if (href === "/dashboard/qr-codes" && pathname === "/dashboard/qr-codes/new") return false;
-  return pathname === href || pathname.startsWith(`${href}/`);
+  return isPathWithin(pathname, href);
 }
 
 type Orientation = "vertical" | "horizontal";

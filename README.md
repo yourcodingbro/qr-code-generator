@@ -33,12 +33,14 @@ src/
     privacy, page.tsx                 public pages
   components/ui                       shadcn/ui components
   components/{brand,layout}           logo, dashboard nav, user menu
+  components/*.tsx                    reusable, domain-independent UI (copy button, colour input, ...)
   config/env.ts                       public env validation (Zod)
   config/server-env.ts                server-only secrets (Secret key, analytics secret)
   config/messages.ts                  Hungarian UI copy
   features/auth                       DAL (requireUser), schemas, server actions, form
-  features/qr-codes                   actions, queries (incl. analytics RPCs), schemas, components
-  lib/analytics                       visitor hash, identification, UA parsing, scan recording, chart data
+  features/qr-codes                   QR creation, editing, styling, preview and download
+  features/analytics                  scan statistics: queries (analytics RPCs), charts, visitor table
+  lib/analytics                       visitor hash, identification, UA parsing, scan recording
   lib/qr                              slug generation, destination validation, QR styling
   lib/redirect/handle-qr-redirect.ts  redirect logic (dependency-injected, unit tested)
   supabase/{browser,server}.ts        publishable-key clients (browser, authenticated SSR + RLS)

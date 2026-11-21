@@ -24,8 +24,8 @@ import { DEFAULT_QR_STYLE } from "@/lib/qr/qr-style";
 import { cn } from "@/lib/utils";
 
 import { qrEditorCardClass } from "./qr-editor-spacing";
-import { QrPreview } from "./style/qr-preview";
-import { QrStyleControls } from "./style/qr-style-controls";
+import { QrPreview } from "./qr-preview";
+import { QrStyleControls } from "./qr-style-controls";
 
 /**
  * One form for details + appearance. Nothing is saved until submit; the live

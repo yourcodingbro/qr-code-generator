@@ -10,6 +10,7 @@ import { isBotRequest, parseUserAgent } from "@/lib/analytics/parse-user-agent";
 import type { ScanMetadata, ScanRecord } from "@/lib/analytics/record-scan";
 import { isValidQrSlug } from "@/lib/qr/create-slug";
 import { validateDestinationUrl } from "@/lib/qr/destination-url";
+import { trimToNull } from "@/lib/string";
 
 export type RedirectQrCode = {
   id: string;
@@ -29,6 +30,7 @@ export type RedirectDeps = {
 };
 
 const NO_STORE = "no-store";
+const GEO_FIELD_MAX_LENGTH = 128;
 
 function unavailableResponse(status: 404 | 410 | 503, message: string): NextResponse {
   const html = `<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>QR-kód nem elérhető</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:16px}main{max-width:28rem;text-align:center}h1{font-size:1.25rem;margin:0 0 .5rem}p{color:#94a3b8;margin:0}</style></head><body><main><h1>Ez a QR-kód nem elérhető</h1><p>${message}</p></main></body></html>`;
@@ -40,11 +42,6 @@ function unavailableResponse(status: 404 | 410 | 503, message: string): NextResp
       "X-Robots-Tag": "noindex",
     },
   });
-}
-
-function nullable(value: string | undefined): string | null {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed.slice(0, 128) : null;
 }
 
 export async function handleQrRedirect(
@@ -94,9 +91,9 @@ export async function handleQrRedirect(
   const geo = geolocation(request);
   const ua = parseUserAgent(userAgent);
   const metadata: ScanMetadata = {
-    countryCode: nullable(geo.country),
-    region: nullable(geo.countryRegion),
-    city: nullable(geo.city),
+    countryCode: trimToNull(geo.country, GEO_FIELD_MAX_LENGTH),
+    region: trimToNull(geo.countryRegion, GEO_FIELD_MAX_LENGTH),
+    city: trimToNull(geo.city, GEO_FIELD_MAX_LENGTH),
     browser: ua.browser,
     operatingSystem: ua.operatingSystem,
     deviceType: ua.deviceType,

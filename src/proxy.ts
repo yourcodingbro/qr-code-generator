@@ -2,14 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { getPublicEnv } from "@/config/env";
+import { isPathWithin } from "@/lib/utils";
 import type { Database } from "@/types/database";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/settings"];
 const AUTH_PAGES = ["/login", "/register"];
-
-function matchesPrefix(pathname: string, prefixes: string[]) {
-  return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
 
 /**
  * Refreshes the Supabase session cookie and performs optimistic redirects.
@@ -43,7 +40,7 @@ export async function proxy(request: NextRequest) {
   const isSignedIn = Boolean(data?.claims?.sub);
   const { pathname } = request.nextUrl;
 
-  if (!isSignedIn && matchesPrefix(pathname, PROTECTED_PREFIXES)) {
+  if (!isSignedIn && PROTECTED_PREFIXES.some((p) => isPathWithin(pathname, p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
@@ -51,7 +48,7 @@ export async function proxy(request: NextRequest) {
     return redirectWithCookies(url, response);
   }
 
-  if (isSignedIn && matchesPrefix(pathname, AUTH_PAGES)) {
+  if (isSignedIn && AUTH_PAGES.some((p) => isPathWithin(pathname, p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";

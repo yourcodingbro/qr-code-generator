@@ -1,27 +1,33 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { RadioGroup } from "radix-ui";
 import { useEffect, useState } from "react";
 
+import { VisualOptionGroup } from "@/components/visual-option-group";
 import { messages } from "@/config/messages";
-import { buildQrOptions, DEFAULT_QR_STYLE, type QrStyle } from "@/lib/qr/qr-style";
-import { cn } from "@/lib/utils";
+import {
+  buildQrOptions,
+  DEFAULT_QR_STYLE,
+  type DotStyle,
+  type EyeFrameStyle,
+  type EyeInnerStyle,
+  type QrStyle,
+} from "@/lib/qr/qr-style";
 
-export type StyleKind = "dot" | "eyeFrame" | "eyeInner";
+/** Which part of the QR code a picker configures. */
+export type QrStyleKind = "dot" | "eyeFrame" | "eyeInner";
 type StyleName = keyof typeof messages.styleNames;
 
 // A version-1 code (21 modules) at 420px with no margin gives whole-pixel 20px
 // modules, so the raster has no anti-aliasing seams and crops land on module edges.
 const SWATCH_SIZE = 420;
-const CROP: Record<StyleKind, [number, number, number, number]> = {
+const CROP: Record<QrStyleKind, [number, number, number, number]> = {
   dot: [160, 160, 160, 160], // data modules only
   eyeFrame: [-6, -6, 152, 152], // top-left finder pattern (7x7 modules)
   eyeInner: [-6, -6, 152, 152],
 };
 const swatchCache = new Map<string, Promise<string | null>>();
 
-function swatchStyle(kind: StyleKind, type: string): QrStyle {
+function swatchStyle(kind: QrStyleKind, type: string): QrStyle {
   return {
     ...DEFAULT_QR_STYLE,
     dotStyle: kind === "dot" ? (type as QrStyle["dotStyle"]) : "square",
@@ -31,7 +37,7 @@ function swatchStyle(kind: StyleKind, type: string): QrStyle {
 }
 
 /** Renders the option with qr-code-styling itself, so tiles match the real output. */
-function renderSwatch(kind: StyleKind, type: string): Promise<string | null> {
+function renderSwatch(kind: QrStyleKind, type: string): Promise<string | null> {
   const key = `${kind}:${type}`;
   let cached = swatchCache.get(key);
   if (!cached) {
@@ -67,7 +73,7 @@ function renderSwatch(kind: StyleKind, type: string): Promise<string | null> {
   return cached;
 }
 
-function Swatch({ kind, type }: { kind: StyleKind; type: string }) {
+function Swatch({ kind, type }: { kind: QrStyleKind; type: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
@@ -87,52 +93,39 @@ function Swatch({ kind, type }: { kind: StyleKind; type: string }) {
   );
 }
 
-/** Visual, keyboard-accessible radio group (arrow keys move, Space selects). */
-export function StyleTilePicker<T extends string>({
+/** A supported qr-code-styling value for dots, eye frames or eye centres. */
+type QrStyleValue = DotStyle | EyeFrameStyle | EyeInnerStyle;
+
+export type QrStylePickerProps<T extends QrStyleValue> = {
+  kind: QrStyleKind;
+  label: string;
+  options: readonly T[];
+  value: T;
+  onChange: (value: T) => void;
+};
+
+/** QR style selector: real library-rendered swatches in a visual option group. */
+export function QrStylePicker<T extends QrStyleValue>({
   kind,
   label,
   options,
   value,
   onChange,
-}: {
-  kind: StyleKind;
-  label: string;
-  options: readonly T[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
+}: QrStylePickerProps<T>) {
   return (
-    <RadioGroup.Root
-      aria-label={label}
+    <VisualOptionGroup
+      label={label}
       value={value}
-      onValueChange={(v) => onChange(v as T)}
-      // Never more than four per row; two on very narrow phones so tiles stay tappable.
-      className="flex items-center gap-3"
-    >
-      {options.map((option) => {
+      onChange={onChange}
+      options={options.map((option) => {
         const name = messages.styleNames[option as StyleName] ?? option;
-        return (
-          <RadioGroup.Item
-            key={option}
-            value={option}
-            aria-label={messages.qr.styleOption(label, name)}
-            title={name}
-            className={cn(
-              "group relative flex size-20 flex-col items-center justify-center gap-2 rounded-lg border bg-background/40 px-3 py-4 text-muted-foreground transition-colors outline-none",
-              "hover:border-primary/50 hover:bg-primary/5 focus-visible:ring-3 focus-visible:ring-ring/60",
-              "data-[state=checked]:border-primary data-[state=checked]:bg-primary/15 data-[state=checked]:text-foreground",
-            )}
-          >
-            <span className="size-10 shrink-0">
-              <Swatch kind={kind} type={option} />
-            </span>
-            <span className="sr-only">{name}</span>
-            <RadioGroup.Indicator className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground shadow">
-              <Check className="size-3.5" aria-hidden />
-            </RadioGroup.Indicator>
-          </RadioGroup.Item>
-        );
+        return {
+          value: option,
+          name,
+          label: messages.qr.styleOption(label, name),
+          visual: <Swatch kind={kind} type={option} />,
+        };
       })}
-    </RadioGroup.Root>
+    />
   );
 }

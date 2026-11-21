@@ -7,14 +7,23 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { messages } from "@/config/messages";
 
-export function CopyButton({ value, label = messages.qr.copy }: { value: string; label?: string }) {
+/** Copies a value to the clipboard with a success toast and a brief check icon. */
+export function CopyButton({
+  value,
+  label,
+  copiedMessage,
+}: {
+  value: string;
+  label: string;
+  copiedMessage: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      toast.success(messages.qr.copied);
+      toast.success(copiedMessage);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error(messages.auth.genericError);

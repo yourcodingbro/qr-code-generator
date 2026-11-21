@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getPublicEnv } from "@/config/env";
 import { messages } from "@/config/messages";
-import { CopyButton } from "@/features/qr-codes/components/copy-button";
+import { CopyButton } from "@/components/copy-button";
 import { QrActiveSwitch } from "@/features/qr-codes/components/qr-active-switch";
 import { QrCodeForm } from "@/features/qr-codes/components/qr-code-form";
 import { QrDesigner } from "@/features/qr-codes/components/qr-designer";
@@ -65,7 +65,7 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
                 {redirectUrl}
               </code>
               <div className="flex flex-wrap gap-3">
-                <CopyButton value={redirectUrl} />
+                <CopyButton value={redirectUrl} label={t.copy} copiedMessage={t.copied} />
                 <Button asChild variant="ghost" size="lg">
                   <a href={redirectUrl} target="_blank" rel="noopener noreferrer">
                     <ExternalLink aria-hidden /> {t.open}

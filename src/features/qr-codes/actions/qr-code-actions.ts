@@ -11,21 +11,21 @@ import {
   createQrCodeFormSchema,
   qrCodeIdSchema,
 } from "@/features/qr-codes/schemas/qr-code-schema";
-import type { ActionResult } from "@/features/qr-codes/types";
+import type { ActionResult } from "@/types/action-result";
 import { createQrSlug } from "@/lib/qr/create-slug";
 import { qrStyleSchema } from "@/lib/qr/qr-style";
+import { firstErrorPerField } from "@/lib/utils";
 import { createSupabaseServerClient } from "@/supabase/server";
 
 const UNIQUE_VIOLATION = "23505";
 const MAX_SLUG_ATTEMPTS = 5;
 
 function invalid(error: z.ZodError): ActionResult<never> {
-  const fieldErrors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = String(issue.path[0] ?? "form");
-    fieldErrors[key] ??= issue.message;
-  }
-  return { ok: false, error: messages.auth.genericError, fieldErrors };
+  return {
+    ok: false,
+    error: messages.auth.genericError,
+    fieldErrors: firstErrorPerField(error.issues),
+  };
 }
 
 export async function createQrCode(input: unknown): Promise<ActionResult<{ id: string }>> {

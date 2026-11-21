@@ -1,6 +1,8 @@
 import Bowser from "bowser";
 import { isbot } from "isbot";
 
+import { trimToNull } from "@/lib/string";
+
 export type UserAgentInfo = {
   browser: string | null;
   operatingSystem: string | null;
@@ -8,11 +10,6 @@ export type UserAgentInfo = {
 };
 
 const MAX_FIELD_LENGTH = 64;
-
-function clean(value: string | undefined): string | null {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed.slice(0, MAX_FIELD_LENGTH) : null;
-}
 
 /**
  * Known bots are classified with isbot. A missing User-Agent is treated as a
@@ -30,10 +27,10 @@ export function parseUserAgent(userAgent: string | null | undefined): UserAgentI
   try {
     const parser = Bowser.getParser(userAgent);
     return {
-      browser: clean(parser.getBrowserName()),
-      operatingSystem: clean(parser.getOSName()),
+      browser: trimToNull(parser.getBrowserName(), MAX_FIELD_LENGTH),
+      operatingSystem: trimToNull(parser.getOSName(), MAX_FIELD_LENGTH),
       // bowser platform types: mobile | tablet | desktop | tv | bot
-      deviceType: clean(parser.getPlatformType(true)),
+      deviceType: trimToNull(parser.getPlatformType(true), MAX_FIELD_LENGTH),
     };
   } catch {
     return { browser: null, operatingSystem: null, deviceType: null };

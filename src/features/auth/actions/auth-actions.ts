@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { messages } from "@/config/messages";
 import { loginSchema, registerSchema, safeNextPath } from "@/features/auth/schemas";
+import { firstErrorPerField } from "@/lib/utils";
 import { createSupabaseServerClient } from "@/supabase/server";
 
 export type AuthFormState = {
@@ -14,15 +15,6 @@ export type AuthFormState = {
   values?: { email?: string };
 };
 
-function fieldErrorsOf(issues: { path: PropertyKey[]; message: string }[]) {
-  const result: AuthFormState["fieldErrors"] = {};
-  for (const issue of issues) {
-    const key = issue.path[0] as keyof NonNullable<AuthFormState["fieldErrors"]>;
-    result[key] ??= issue.message;
-  }
-  return result;
-}
-
 export async function signIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
@@ -30,7 +22,7 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   });
   const email = String(formData.get("email") ?? "");
   if (!parsed.success) {
-    return { fieldErrors: fieldErrorsOf(parsed.error.issues), values: { email } };
+    return { fieldErrors: firstErrorPerField(parsed.error.issues), values: { email } };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -49,7 +41,7 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
   });
   const email = String(formData.get("email") ?? "");
   if (!parsed.success) {
-    return { fieldErrors: fieldErrorsOf(parsed.error.issues), values: { email } };
+    return { fieldErrors: firstErrorPerField(parsed.error.issues), values: { email } };
   }
 
   const origin = (await headers()).get("origin");

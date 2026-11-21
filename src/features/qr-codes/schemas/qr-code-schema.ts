@@ -45,8 +45,3 @@ export type QrCodeFormInput = z.input<ReturnType<typeof createQrCodeFormSchema>>
 export type QrCodeFormValues = z.output<ReturnType<typeof createQrCodeFormSchema>>;
 
 export const qrCodeIdSchema = z.uuid();
-
-export const analyticsRangeSchema = z.enum(["7", "30"]).catch("7");
-export const analyticsMetricSchema = z.enum(["daily_unique", "new"]).catch("daily_unique");
-export const pageSchema = z.coerce.number().int().min(1).max(10_000).catch(1);
-export const visitorKeySchema = z.string().regex(/^[a-f0-9]{32}$/);

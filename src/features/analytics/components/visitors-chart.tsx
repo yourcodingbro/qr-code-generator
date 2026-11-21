@@ -8,7 +8,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import type { ChartPoint } from "@/lib/analytics/chart-series";
+import type { ChartPoint } from "@/features/analytics/chart-series";
 
 export function VisitorsChart({ data, label }: { data: ChartPoint[]; label: string }) {
   const config = { value: { label, color: "var(--chart-1)" } } satisfies ChartConfig;

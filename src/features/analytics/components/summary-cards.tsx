@@ -2,7 +2,7 @@ import { CalendarCheck, MousePointerClick, Repeat, Users } from "lucide-react";
 
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { messages } from "@/config/messages";
-import type { QrSummary } from "@/features/qr-codes/types";
+import type { QrSummary } from "@/features/analytics/types";
 import { formatNumber } from "@/lib/format";
 
 export function SummaryCards({ summary }: { summary: QrSummary }) {

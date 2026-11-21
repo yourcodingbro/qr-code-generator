@@ -1,3 +1,5 @@
+import { trimToNull } from "@/lib/string";
+
 import { getPresetAvatar } from "./avatar-presets";
 
 // Canonical profile resolution. The only other place that reads provider
@@ -29,10 +31,9 @@ export type ResolvedAvatar = {
   initials: string;
 };
 
+/** Whitespace-collapsed, trimmed, length-capped string or null. */
 function text(value: unknown, max = 200): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim().replace(/\s+/g, " ");
-  return trimmed ? trimmed.slice(0, max) : null;
+  return trimToNull(typeof value === "string" ? value.replace(/\s+/g, " ") : null, max);
 }
 
 function httpsUrl(value: unknown): string | null {
@@ -74,14 +75,6 @@ export function resolveFirstName(input: {
     emailUsername(input.email) ??
     FALLBACK_DISPLAY_NAME
   );
-}
-
-export function initialsOf(...parts: (string | null | undefined)[]): string {
-  const letters = parts
-    .flatMap((p) => (p ?? "").split(/[\s._-]+/))
-    .filter(Boolean)
-    .map((w) => w[0]!.toLocaleUpperCase("hu-HU"));
-  return letters.slice(0, 2).join("") || "?";
 }
 
 /**

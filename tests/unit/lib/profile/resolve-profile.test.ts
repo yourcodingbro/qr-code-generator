@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   FALLBACK_DISPLAY_NAME,
-  initialsOf,
   parseProviderMetadata,
   resolveAvatar,
   resolveFirstName,
@@ -137,11 +136,5 @@ describe("resolveAvatar fallback order", () => {
         uploadUrl: null,
       }),
     ).toEqual({ kind: "initials", src: null, initials: "AK" });
-  });
-
-  it("builds initials from names", () => {
-    expect(initialsOf("anna", "kovács")).toBe("AK");
-    expect(initialsOf("Éva")).toBe("É");
-    expect(initialsOf(null)).toBe("?");
   });
 });

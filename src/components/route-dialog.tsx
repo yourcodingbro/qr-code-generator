@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 
 /** URL-controlled dialog: closing navigates back to the URL without ?visitor. */
-export function VisitorHistoryDialog({
+export function RouteDialog({
   title,
   description,
   closeHref,

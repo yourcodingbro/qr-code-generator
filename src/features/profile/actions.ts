@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { messages } from "@/config/messages";
 import { requireUser } from "@/features/auth/queries";
 import { presetAvatarIdSchema, profileNamesSchema } from "@/features/profile/schemas";
-import type { ActionResult } from "@/features/qr-codes/types";
+import type { ActionResult } from "@/types/action-result";
 import {
   AVATAR_BUCKET,
   AVATAR_MAX_BYTES,
@@ -13,6 +13,7 @@ import {
   parseOwnAvatarPath,
 } from "@/lib/profile/avatar-upload";
 import { parseProviderMetadata } from "@/lib/profile/resolve-profile";
+import { firstErrorPerField } from "@/lib/utils";
 import { createSupabaseServerClient } from "@/supabase/server";
 
 // All writes use the signed-in user's client: RLS and the profiles/storage
@@ -37,9 +38,11 @@ export async function updateProfileNames(input: unknown): Promise<ActionResult> 
   const user = await requireUser();
   const parsed = profileNamesSchema.safeParse(input);
   if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
-    return { ok: false, error: messages.auth.genericError, fieldErrors };
+    return {
+      ok: false,
+      error: messages.auth.genericError,
+      fieldErrors: firstErrorPerField(parsed.error.issues),
+    };
   }
 
   const supabase = await createSupabaseServerClient();

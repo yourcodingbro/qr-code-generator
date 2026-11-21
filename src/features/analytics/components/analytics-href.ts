@@ -1,4 +1,4 @@
-import type { AnalyticsMetric, AnalyticsRange } from "@/features/qr-codes/types";
+import type { AnalyticsMetric, AnalyticsRange } from "@/features/analytics/types";
 
 export type AnalyticsState = {
   range: AnalyticsRange;

@@ -14,7 +14,8 @@ import { messages } from "@/config/messages";
 import { signOut } from "@/features/auth/actions/auth-actions";
 import { UserAvatar } from "@/features/profile/components/user-avatar";
 import { getCurrentProfile } from "@/features/profile/queries";
-import { FALLBACK_DISPLAY_NAME, initialsOf } from "@/lib/profile/resolve-profile";
+import { FALLBACK_DISPLAY_NAME } from "@/lib/profile/resolve-profile";
+import { initialsOf } from "@/lib/string";
 
 export async function UserMenu() {
   // Request-time (connection() inside getCurrentUser); re-read after profile changes.

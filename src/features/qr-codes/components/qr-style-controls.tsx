@@ -4,6 +4,9 @@ import { AlertTriangle, ImagePlus, X } from "lucide-react";
 import { useId } from "react";
 import { toast } from "sonner";
 
+import { ColorInput } from "@/components/color-input";
+import { FilePickerButton } from "@/components/file-picker-button";
+import { FormSection } from "@/components/form-section";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -32,7 +35,7 @@ import {
   type QrStyle,
 } from "@/lib/qr/qr-style";
 
-import { StyleTilePicker } from "./style-tile-picker";
+import { QrStylePicker } from "./qr-style-picker";
 
 /** Downscales the logo so the saved style stays small; returns null if it is still too big. */
 async function logoToDataUrl(file: File): Promise<string | null> {
@@ -45,15 +48,6 @@ async function logoToDataUrl(file: File): Promise<string | null> {
   bitmap.close();
   const url = canvas.toDataURL("image/png");
   return url.length <= MAX_LOGO_DATA_URL_LENGTH ? url : null;
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <fieldset className="grid gap-4">
-      <legend className="mb-4 text-sm font-medium">{title}</legend>
-      {children}
-    </fieldset>
-  );
 }
 
 export function QrStyleControls({
@@ -87,7 +81,7 @@ export function QrStyleControls({
 
   return (
     <div className="grid gap-8 lg:gap-10">
-      <Section title="">
+      <FormSection title="">
         <div className="grid gap-6 sm:grid-cols-2 sm:gap-12">
           <div className="grid gap-3">
             <div className="flex items-center justify-between">
@@ -138,37 +132,37 @@ export function QrStyleControls({
             </p>
           </div>
         </div>
-      </Section>
+      </FormSection>
       <Separator />
-      <Section title={t.dotStyle}>
-        <StyleTilePicker
+      <FormSection title={t.dotStyle}>
+        <QrStylePicker
           kind="dot"
           label={t.dotStyle}
           options={DOT_STYLES}
           value={value.dotStyle}
           onChange={(v) => set("dotStyle", v)}
         />
-      </Section>
-      <Section title={t.eyeFrameStyle}>
-        <StyleTilePicker
+      </FormSection>
+      <FormSection title={t.eyeFrameStyle}>
+        <QrStylePicker
           kind="eyeFrame"
           label={t.eyeFrameStyle}
           options={EYE_FRAME_STYLES}
           value={value.eyeFrameStyle}
           onChange={(v) => set("eyeFrameStyle", v)}
         />
-      </Section>
-      <Section title={t.eyeInnerStyle}>
-        <StyleTilePicker
+      </FormSection>
+      <FormSection title={t.eyeInnerStyle}>
+        <QrStylePicker
           kind="eyeInner"
           label={t.eyeInnerStyle}
           options={EYE_INNER_STYLES}
           value={value.eyeInnerStyle}
           onChange={(v) => set("eyeInnerStyle", v)}
         />
-      </Section>
+      </FormSection>
       <Separator />
-      <Section title="">
+      <FormSection title="">
         <div className="grid items-start gap-6 sm:grid-cols-2 sm:gap-12">
           <div className="grid gap-5 sm:grid-cols-2">
             <ColorInput
@@ -187,19 +181,14 @@ export function QrStyleControls({
           <div className="grid gap-3">
             <Label htmlFor={`${id}-logo`}>{t.logo}</Label>
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" variant="outline" size="lg" asChild>
-                <label htmlFor={`${id}-logo`} className="cursor-pointer">
-                  <ImagePlus aria-hidden /> {t.logo}
-                </label>
-              </Button>
-              <input
+              <FilePickerButton
                 id={`${id}-logo`}
-                type="file"
                 accept={ALLOWED_LOGO_TYPES.join(",")}
-                className="sr-only"
                 onChange={onLogoChange}
-                aria-describedby={`${id}-logo-hint`}
-              />
+                describedBy={`${id}-logo-hint`}
+              >
+                <ImagePlus aria-hidden /> {t.logo}
+              </FilePickerButton>
               {value.logoDataUrl && (
                 <Button
                   type="button"
@@ -230,35 +219,7 @@ export function QrStyleControls({
         >
           Alapértelmezett megjelenés
         </Button>
-      </Section>
-    </div>
-  );
-}
-
-function ColorInput({
-  id,
-  label,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="grid gap-3">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="flex h-9 items-center gap-2 rounded-lg border bg-input/30 px-2">
-        <input
-          id={id}
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="size-6 cursor-pointer rounded border-0 bg-transparent p-0"
-        />
-        <span className="font-mono text-xs text-muted-foreground uppercase">{value}</span>
-      </div>
+      </FormSection>
     </div>
   );
 }

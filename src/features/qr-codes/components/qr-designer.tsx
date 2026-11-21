@@ -10,8 +10,8 @@ import { messages } from "@/config/messages";
 import { updateQrCodeStyle } from "@/features/qr-codes/actions/qr-code-actions";
 import { buildQrOptions, isReadableColorPair, type QrStyle } from "@/lib/qr/qr-style";
 
-import { QrPreview } from "./style/qr-preview";
-import { QrStyleControls } from "./style/qr-style-controls";
+import { QrPreview } from "./qr-preview";
+import { QrStyleControls } from "./qr-style-controls";
 
 type Props = {
   qrCodeId: string;

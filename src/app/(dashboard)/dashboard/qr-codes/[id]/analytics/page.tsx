@@ -8,16 +8,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { messages } from "@/config/messages";
-import {
-  analyticsHref,
-  type AnalyticsState,
-} from "@/features/qr-codes/components/analytics/analytics-href";
-import { SegmentedLinks } from "@/features/qr-codes/components/analytics/segmented-links";
-import { SummaryCards } from "@/features/qr-codes/components/analytics/summary-cards";
-import { VisitorHistory } from "@/features/qr-codes/components/analytics/visitor-history";
-import { VisitorHistoryDialog } from "@/features/qr-codes/components/analytics/visitor-history-dialog";
-import { VisitorsChart } from "@/features/qr-codes/components/analytics/visitors-chart";
-import { VisitorsTable } from "@/features/qr-codes/components/analytics/visitors-table";
+import { analyticsHref, type AnalyticsState } from "@/features/analytics/components/analytics-href";
+import { SegmentedLinks } from "@/components/segmented-links";
+import { SummaryCards } from "@/features/analytics/components/summary-cards";
+import { VisitorHistory } from "@/features/analytics/components/visitor-history";
+import { RouteDialog } from "@/components/route-dialog";
+import { VisitorsChart } from "@/features/analytics/components/visitors-chart";
+import { VisitorsTable } from "@/features/analytics/components/visitors-table";
 import { QrStatusBadge } from "@/features/qr-codes/components/qr-status-badge";
 import {
   getQrDailySeries,
@@ -25,15 +22,15 @@ import {
   getQrVisitorHistory,
   getQrVisitors,
   VISITORS_PAGE_SIZE,
-} from "@/features/qr-codes/queries/analytics-queries";
+} from "@/features/analytics/queries";
 import { getQrCode } from "@/features/qr-codes/queries/qr-code-queries";
 import {
   analyticsMetricSchema,
   analyticsRangeSchema,
   pageSchema,
   visitorKeySchema,
-} from "@/features/qr-codes/schemas/qr-code-schema";
-import { hasAnyValue, toChartData } from "@/lib/analytics/chart-series";
+} from "@/features/analytics/schemas";
+import { hasAnyValue, toChartData } from "@/features/analytics/chart-series";
 
 export const metadata: Metadata = { title: messages.analytics.title };
 
@@ -161,14 +158,14 @@ export default async function QrAnalyticsPage({
       </div>
 
       {visitorKey && history && (
-        <VisitorHistoryDialog
+        <RouteDialog
           key={visitorKey}
           title={t.visitorLabel(visitorKey)}
           description={t.historyDescription}
           closeHref={analyticsHref(qr.id, state)}
         >
           <VisitorHistory events={history} />
-        </VisitorHistoryDialog>
+        </RouteDialog>
       )}
     </>
   );

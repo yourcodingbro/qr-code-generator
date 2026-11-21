@@ -6,11 +6,11 @@ import { getCurrentUser } from "@/features/auth/queries";
 import type { ProfileView } from "@/features/profile/types";
 import { AVATAR_BUCKET, parseOwnAvatarPath } from "@/lib/profile/avatar-upload";
 import {
-  initialsOf,
   parseProviderMetadata,
   resolveAvatar,
   resolveFirstName,
 } from "@/lib/profile/resolve-profile";
+import { initialsOf } from "@/lib/string";
 import { createSupabaseServerClient } from "@/supabase/server";
 
 const SIGNED_URL_SECONDS = 60 * 60;
