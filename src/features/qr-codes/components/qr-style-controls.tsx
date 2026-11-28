@@ -53,11 +53,15 @@ async function logoToDataUrl(file: File): Promise<string | null> {
 export function QrStyleControls({
   value,
   onChange,
+  idPrefix,
 }: {
   value: QrStyle;
   onChange: (next: QrStyle) => void;
+  /** Stable id prefix (e.g. to focus `${idPrefix}-fg` on a contrast error); default: useId(). */
+  idPrefix?: string;
 }) {
-  const id = useId();
+  const generatedId = useId();
+  const id = idPrefix ?? generatedId;
   const t = messages.qr;
   const readable = isReadableColorPair(value.foreground, value.background);
   const set = <K extends keyof QrStyle>(key: K, v: QrStyle[K]) => onChange({ ...value, [key]: v });

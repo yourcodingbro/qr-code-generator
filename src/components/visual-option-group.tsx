@@ -35,7 +35,7 @@ export function VisualOptionGroup<T extends string>({
       aria-label={label}
       value={value}
       onValueChange={(v) => onChange(v as T)}
-      className="flex items-center gap-3"
+      className="flex flex-wrap items-center gap-3"
     >
       {options.map((option) => (
         <RadioGroup.Item

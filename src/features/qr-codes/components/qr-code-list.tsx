@@ -1,4 +1,4 @@
-import { BarChart3, ChevronRight, Plus, QrCode } from "lucide-react";
+import { BarChart3, ChevronRight, Copy, Plus, QrCode } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -66,6 +66,11 @@ export function QrCodeList({ qrCodes, qrBaseUrl }: { qrCodes: QrCodeRow[]; qrBas
                   <BarChart3 aria-hidden /> {t.statistics}
                 </Link>
               </Button>
+              <Button asChild variant="ghost" size="sm">
+                <Link href={`/dashboard/qr-codes/new?duplicate=${qr.id}`}>
+                  <Copy aria-hidden /> {t.duplicate}
+                </Link>
+              </Button>
             </div>
           </li>
         ))}
@@ -113,6 +118,17 @@ export function QrCodeList({ qrCodes, qrBaseUrl }: { qrCodes: QrCodeRow[]; qrBas
                     <Button asChild variant="ghost" size="icon" aria-label={t.statistics}>
                       <Link href={`/dashboard/qr-codes/${qr.id}/analytics`}>
                         <BarChart3 aria-hidden />
+                      </Link>
+                    </Button>
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`${t.duplicate}: ${qr.name}`}
+                      title={t.duplicate}
+                    >
+                      <Link href={`/dashboard/qr-codes/new?duplicate=${qr.id}`}>
+                        <Copy aria-hidden />
                       </Link>
                     </Button>
                     <Button asChild variant="ghost" size="icon" aria-label={t.details}>

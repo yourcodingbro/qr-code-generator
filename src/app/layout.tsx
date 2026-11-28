@@ -5,6 +5,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { messages } from "@/config/messages";
 
+// YCB design tokens and kit styles first; app styles build on them.
+import "@yourcodingbro/components/styles.css";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b1120",
+  themeColor: "#020817",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

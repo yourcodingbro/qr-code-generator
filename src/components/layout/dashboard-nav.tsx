@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutDashboard, Plus, QrCode, Settings } from "lucide-react";
+import { LayoutDashboard, Megaphone, QrCode, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
@@ -10,8 +10,8 @@ import { cn, isPathWithin } from "@/lib/utils";
 
 const items = [
   { href: "/dashboard", label: messages.nav.dashboard, icon: LayoutDashboard, exact: true },
+  { href: "/dashboard/campaigns", label: messages.nav.campaigns, icon: Megaphone, exact: false },
   { href: "/dashboard/qr-codes", label: messages.nav.qrCodes, icon: QrCode, exact: false },
-  { href: "/dashboard/qr-codes/new", label: messages.nav.newQrCode, icon: Plus, exact: true },
   { href: "/settings", label: messages.nav.settings, icon: Settings, exact: false },
 ];
 
@@ -56,7 +56,10 @@ function NavList({ orientation, pathname }: { orientation: Orientation; pathname
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground",
-                  active && "bg-primary/15 text-foreground shadow-[inset_2px_0_0_var(--primary)]",
+                  // Borderless: the active route is marked by background and text colour only.
+                  active &&
+                    // Sky highlight passes contrast only on the dark palette; light uses the foreground.
+                    "bg-primary/15 text-foreground hover:bg-primary/20 hover:text-foreground dark:text-highlight dark:hover:text-highlight",
                 )}
               >
                 <Icon className="size-4" aria-hidden />

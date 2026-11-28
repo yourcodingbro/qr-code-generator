@@ -39,6 +39,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      campaigns: {
+        Row: {
+          created_at: string
+          default_destination_url: string | null
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          default_destination_url?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          default_destination_url?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_type: string | null
@@ -74,6 +101,12 @@ export type Database = {
       }
       qr_codes: {
         Row: {
+          campaign_id: string | null
+          utm_campaign: string | null
+          utm_content: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          utm_term: string | null
           created_at: string
           destination_url: string
           id: string
@@ -85,6 +118,12 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          campaign_id?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
           created_at?: string
           destination_url: string
           id?: string
@@ -96,6 +135,12 @@ export type Database = {
           user_id: string
         }
         Update: {
+          campaign_id?: string | null
+          utm_campaign?: string | null
+          utm_content?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          utm_term?: string | null
           created_at?: string
           destination_url?: string
           id?: string
@@ -106,7 +151,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "qr_codes_campaign_owner_fkey"
+            columns: ["campaign_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "campaigns"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       qr_scan_events: {
         Row: {
@@ -194,6 +247,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_campaigns_overview: {
+        Args: never
+        Returns: {
+          created_at: string
+          default_destination_url: string | null
+          id: string
+          name: string
+          qr_count: number
+          scan_count: number
+        }[]
+      }
+      get_dashboard_qr_codes: {
+        Args: { p_campaign_id?: string }
+        Returns: {
+          campaign_id: string | null
+          created_at: string
+          destination_url: string
+          id: string
+          is_active: boolean
+          name: string
+          scan_count: number
+        }[]
+      }
       assert_qr_code_owner: {
         Args: { p_qr_code_id: string }
         Returns: undefined

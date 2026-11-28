@@ -10,11 +10,14 @@ import { isBotRequest, parseUserAgent } from "@/lib/analytics/parse-user-agent";
 import type { ScanMetadata, ScanRecord } from "@/lib/analytics/record-scan";
 import { isValidQrSlug } from "@/lib/qr/create-slug";
 import { validateDestinationUrl } from "@/lib/qr/destination-url";
+import { buildDestinationUrl, type UtmParams } from "@/lib/qr/utm";
 import { trimToNull } from "@/lib/string";
 
 export type RedirectQrCode = {
   id: string;
   destinationUrl: string;
+  /** Configured UTM parameters; applied to the destination on every redirect. */
+  utm?: UtmParams;
   isActive: boolean;
 };
 
@@ -77,7 +80,8 @@ export async function handleQrRedirect(
     return unavailableResponse(404, "A QR-kód célcíme érvénytelen.");
   }
 
-  const response = NextResponse.redirect(destination.url, 302);
+  // Same builder as the editor preview, so the preview and the real redirect agree.
+  const response = NextResponse.redirect(buildDestinationUrl(destination.url, qrCode.utm), 302);
   response.headers.set("Cache-Control", NO_STORE);
 
   if (!deps.analyticsSecret) {

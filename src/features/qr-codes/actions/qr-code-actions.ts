@@ -8,16 +8,18 @@ import { messages } from "@/config/messages";
 import { requireUser } from "@/features/auth/queries";
 import {
   createQrCodeCreateSchema,
-  createQrCodeFormSchema,
+  createQrCodeUpdateSchema,
   qrCodeIdSchema,
 } from "@/features/qr-codes/schemas/qr-code-schema";
 import type { ActionResult } from "@/types/action-result";
 import { createQrSlug } from "@/lib/qr/create-slug";
-import { qrStyleSchema } from "@/lib/qr/qr-style";
+import { campaignUtmValue } from "@/lib/qr/utm";
 import { firstErrorPerField } from "@/lib/utils";
 import { createSupabaseServerClient } from "@/supabase/server";
 
 const UNIQUE_VIOLATION = "23505";
+// qr_codes_campaign_owner_fkey: the campaign does not exist or belongs to someone else.
+const FOREIGN_KEY_VIOLATION = "23503";
 const MAX_SLUG_ATTEMPTS = 5;
 
 function invalid(error: z.ZodError): ActionResult<never> {
@@ -37,6 +39,23 @@ export async function createQrCode(input: unknown): Promise<ActionResult<{ id: s
 
   const supabase = await createSupabaseServerClient();
 
+  // A code in a campaign always carries that campaign's utm_campaign (kebab-case name),
+  // whatever the form sent. RLS: only the user's own campaign is readable.
+  const utm = { ...parsed.data.utm };
+  if (parsed.data.campaignId) {
+    const { data: campaign, error } = await supabase
+      .from("campaigns")
+      .select("name")
+      .eq("id", parsed.data.campaignId)
+      .maybeSingle();
+    if (error) {
+      console.error(`[qr-codes] create failed (${error.code})`);
+      return { ok: false, error: messages.auth.genericError };
+    }
+    if (!campaign) return { ok: false, error: messages.qr.campaignNotFound };
+    utm.utm_campaign = campaignUtmValue(campaign.name);
+  }
+
   // The first attempt uses the slug shown in the preview. On the (astronomically
   // unlikely) collision a fresh slug is used; the detail page always renders the saved one.
   for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt++) {
@@ -48,6 +67,8 @@ export async function createQrCode(input: unknown): Promise<ActionResult<{ id: s
         destination_url: parsed.data.destinationUrl,
         slug: attempt === 0 ? parsed.data.slug : createQrSlug(),
         style: parsed.data.style,
+        campaign_id: parsed.data.campaignId,
+        ...utm,
       })
       .select("id")
       .single();
@@ -55,6 +76,9 @@ export async function createQrCode(input: unknown): Promise<ActionResult<{ id: s
     if (!error) {
       revalidatePath("/dashboard", "layout");
       return { ok: true, data: { id: data.id } };
+    }
+    if (error.code === FOREIGN_KEY_VIOLATION) {
+      return { ok: false, error: messages.qr.campaignNotFound };
     }
     if (error.code !== UNIQUE_VIOLATION) {
       console.error(`[qr-codes] create failed (${error.code})`);
@@ -69,22 +93,43 @@ export async function updateQrCode(id: unknown, input: unknown): Promise<ActionR
   await requireUser();
   const parsedId = qrCodeIdSchema.safeParse(id);
   if (!parsedId.success) return { ok: false, error: messages.qr.notFound };
-  const parsed = createQrCodeFormSchema(getPublicEnv().NEXT_PUBLIC_QR_BASE_URL).safeParse(input);
+  const parsed = createQrCodeUpdateSchema(getPublicEnv().NEXT_PUBLIC_QR_BASE_URL).safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
 
+  // Write only the submitted fields: untouched columns (slug, style, campaign, other UTM
+  // values) are never rewritten, so a rename cannot fail or clobber because of them.
+  const { name, destinationUrl, utm, style } = parsed.data;
+  const patch = {
+    ...(name !== undefined && { name }),
+    ...(destinationUrl !== undefined && { destination_url: destinationUrl }),
+    ...(style !== undefined && { style }),
+    ...Object.fromEntries(Object.entries(utm ?? {}).filter(([, v]) => v !== undefined)),
+  };
+  if (Object.keys(patch).length === 0) return { ok: true, data: undefined };
+
   const supabase = await createSupabaseServerClient();
-  // RLS restricts the update to the owner; slug is not writable at all.
-  const { data, error } = await supabase
-    .from("qr_codes")
-    .update({ name: parsed.data.name, destination_url: parsed.data.destinationUrl })
-    .eq("id", parsedId.data)
-    .select("id");
+  // RLS restricts the update to the owner; slug is not writable at all. A code in a
+  // campaign keeps the campaign's utm_campaign: changing it only matches standalone codes.
+  const changesUtmCampaign = "utm_campaign" in patch;
+  let query = supabase.from("qr_codes").update(patch).eq("id", parsedId.data);
+  if (changesUtmCampaign) query = query.is("campaign_id", null);
+  const { data, error } = await query.select("id");
 
   if (error) {
     console.error(`[qr-codes] update failed (${error.code})`);
-    return { ok: false, error: messages.auth.genericError };
+    return { ok: false, error: messages.qr.saveFailed };
   }
-  if (!data?.length) return { ok: false, error: messages.qr.notFound };
+  if (!data?.length) {
+    if (changesUtmCampaign) {
+      const { data: existing } = await supabase
+        .from("qr_codes")
+        .select("id")
+        .eq("id", parsedId.data)
+        .maybeSingle();
+      if (existing) return { ok: false, error: messages.utm.campaignLocked };
+    }
+    return { ok: false, error: messages.qr.notFound };
+  }
 
   revalidatePath("/dashboard", "layout");
   return { ok: true, data: undefined };
@@ -107,31 +152,6 @@ export async function setQrCodeActive(id: unknown, isActive: unknown): Promise<A
 
   if (error) {
     console.error(`[qr-codes] status update failed (${error.code})`);
-    return { ok: false, error: messages.auth.genericError };
-  }
-  if (!data?.length) return { ok: false, error: messages.qr.notFound };
-
-  revalidatePath("/dashboard", "layout");
-  return { ok: true, data: undefined };
-}
-
-/** Explicitly saves a new appearance. The style is untrusted JSON and re-validated here. */
-export async function updateQrCodeStyle(id: unknown, style: unknown): Promise<ActionResult> {
-  await requireUser();
-  const parsedId = qrCodeIdSchema.safeParse(id);
-  if (!parsedId.success) return { ok: false, error: messages.qr.notFound };
-  const parsedStyle = qrStyleSchema.safeParse(style);
-  if (!parsedStyle.success) return { ok: false, error: messages.qr.styleInvalid };
-
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("qr_codes")
-    .update({ style: parsedStyle.data })
-    .eq("id", parsedId.data)
-    .select("id");
-
-  if (error) {
-    console.error(`[qr-codes] style update failed (${error.code})`);
     return { ok: false, error: messages.auth.genericError };
   }
   if (!data?.length) return { ok: false, error: messages.qr.notFound };

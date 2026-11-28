@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark follows the YCB theme: dark unless <html data-theme="light"> (the kit default). */
+@custom-variant dark (&:is(html:not([data-theme="light"]) *));
 
 @theme inline {
   --color-background: var(--background);
@@ -29,7 +30,14 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
+  --color-accent: var(--accent-color);
+  --color-highlight: var(--accent);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -50,40 +58,25 @@
 }
 
 :root {
-  /* Your Coding Bro: deep navy base, blue accents (dark-only product UI). */
-  --background: oklch(0.155 0.022 262);
-  --foreground: oklch(0.965 0.008 255);
-  --card: oklch(0.195 0.026 262);
-  --card-foreground: oklch(0.965 0.008 255);
-  --popover: oklch(0.205 0.028 262);
-  --popover-foreground: oklch(0.965 0.008 255);
-  --primary: oklch(0.56 0.2 260);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.25 0.03 262);
-  --secondary-foreground: oklch(0.95 0.01 255);
-  --muted: oklch(0.235 0.026 262);
-  --muted-foreground: oklch(0.74 0.03 255);
-  --accent: oklch(0.27 0.045 260);
-  --accent-foreground: oklch(0.97 0.01 255);
-  --destructive: oklch(0.68 0.19 25);
+  /*
+   * Base palette comes from @yourcodingbro/components/styles.css (--bg, --surface,
+   * --brand, --fg-*, --line and the shadcn semantic tokens mapped onto them).
+   * Only tokens the kit does not define live here.
+   */
   --success: oklch(0.74 0.15 160);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.7 0.16 258);
   --chart-1: oklch(0.68 0.17 258);
   --chart-2: oklch(0.76 0.12 210);
   --chart-3: oklch(0.6 0.15 285);
   --chart-4: oklch(0.8 0.1 180);
   --chart-5: oklch(0.55 0.12 240);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.175 0.024 262);
-  --sidebar-foreground: oklch(0.965 0.008 255);
-  --sidebar-primary: oklch(0.56 0.2 260);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.25 0.035 260);
-  --sidebar-accent-foreground: oklch(0.97 0.01 255);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.7 0.16 258);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--fg);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--elevated);
+  --sidebar-accent-foreground: var(--fg-2);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--brand);
   color-scheme: dark;
 }
 

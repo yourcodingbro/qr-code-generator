@@ -243,4 +243,60 @@ describe("handleQrRedirect", () => {
     expect(first.headers.get("location")).toBe("https://yourcodingbro.com/contact");
     expect(second.headers.get("location")).toBe("https://yourcodingbro.com/offer");
   });
+
+  it("applies each code's UTM parameters, keeping query and fragment, so placements stay distinguishable", async () => {
+    const base = "https://pelda.hu/tavasz?ref=print#ajanlat";
+    const utm = { utm_source: "qr", utm_medium: "print", utm_campaign: "tavaszi-akcio" };
+    const flyer = await handleQrRedirect(
+      request({ "user-agent": IPHONE }),
+      SLUG,
+      deps({
+        findQrCodeBySlug: async () => ({
+          ...ACTIVE,
+          destinationUrl: base,
+          utm: { ...utm, utm_content: "flyer" },
+        }),
+      }),
+    );
+    const storefront = await handleQrRedirect(
+      request({ "user-agent": IPHONE }),
+      "StoreFrnt1",
+      deps({
+        findQrCodeBySlug: async () => ({
+          ...ACTIVE,
+          id: "22222222-2222-4222-8222-222222222222",
+          destinationUrl: base,
+          utm: { ...utm, utm_content: "storefront-budapest" },
+        }),
+      }),
+    );
+    expect(flyer.status).toBe(302);
+    expect(flyer.headers.get("location")).toBe(
+      "https://pelda.hu/tavasz?ref=print&utm_source=qr&utm_medium=print&utm_campaign=tavaszi-akcio&utm_content=flyer#ajanlat",
+    );
+    expect(storefront.headers.get("location")).toBe(
+      "https://pelda.hu/tavasz?ref=print&utm_source=qr&utm_medium=print&utm_campaign=tavaszi-akcio&utm_content=storefront-budapest#ajanlat",
+    );
+    await runScheduled();
+    // Scans are recorded per code.
+    expect(recorded.map((r) => r.qrCodeId)).toEqual([
+      ACTIVE.id,
+      "22222222-2222-4222-8222-222222222222",
+    ]);
+  });
+
+  it("redirects exactly as before when no UTM is configured", async () => {
+    const res = await handleQrRedirect(
+      request({ "user-agent": IPHONE }),
+      SLUG,
+      deps({
+        findQrCodeBySlug: async () => ({
+          ...ACTIVE,
+          destinationUrl: "https://pelda.hu/a?b=1#c",
+          utm: { utm_source: null, utm_medium: null },
+        }),
+      }),
+    );
+    expect(res.headers.get("location")).toBe("https://pelda.hu/a?b=1#c");
+  });
 });

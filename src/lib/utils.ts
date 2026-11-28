@@ -16,3 +16,15 @@ export function firstErrorPerField(
   for (const issue of issues) errors[String(issue.path[0] ?? "form")] ??= issue.message;
   return errors;
 }
+
+/** Lowercase, accent-free kebab-case: "Karácsonyi akció 2026" -> "karacsonyi-akcio-2026". */
+export function kebabCase(value: string, maxLength: number): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // strip accents: á -> a, ő -> o, ű -> u
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, maxLength)
+    .replace(/-+$/, "");
+}
