@@ -54,11 +54,18 @@ export function QrStyleControls({
   value,
   onChange,
   idPrefix,
+  preview,
 }: {
   value: QrStyle;
   onChange: (next: QrStyle) => void;
   /** Stable id prefix (e.g. to focus `${idPrefix}-fg` on a contrast error); default: useId(). */
   idPrefix?: string;
+  /**
+   * A live preview to lay out with the controls (design drawer): two columns from `lg`,
+   * preview + size controls (1/3) and colours + style pickers (2/3). Without it the
+   * controls are stacked for a column of their own (create form).
+   */
+  preview?: React.ReactNode;
 }) {
   const generatedId = useId();
   const id = idPrefix ?? generatedId;
@@ -83,61 +90,57 @@ export function QrStyleControls({
     }
   }
 
-  return (
-    <div className="grid gap-8 lg:gap-10">
-      <FormSection title="">
-        <div className="grid gap-6 sm:grid-cols-2 sm:gap-12">
-          <div className="grid gap-3">
-            <div className="flex items-center justify-between">
-              <Label htmlFor={`${id}-margin`}>{t.margin}</Label>
-              <output htmlFor={`${id}-margin`} className="font-mono text-sm tabular-nums">
-                {value.margin}%
-              </output>
-            </div>
-            <input
-              id={`${id}-margin`}
-              type="range"
-              min={QR_MARGIN_MIN}
-              max={QR_MARGIN_MAX}
-              step={1}
-              value={value.margin}
-              onChange={(e) => set("margin", Number(e.target.value))}
-              aria-describedby={`${id}-margin-hint`}
-              aria-valuetext={`${value.margin}%`}
-              className="h-9 w-full cursor-pointer accent-primary"
-            />
-            <p id={`${id}-margin-hint`} className="text-xs text-muted-foreground">
-              {t.marginHint}
-            </p>
-          </div>
-          <div className="grid content-start gap-3">
-            <Label htmlFor={`${id}-size`}>{t.resolution}</Label>
-            <Select
-              value={String(value.size)}
-              onValueChange={(v) => set("size", Number(v) as QrStyle["size"])}
-            >
-              <SelectTrigger
-                id={`${id}-size`}
-                className="w-full"
-                aria-describedby={`${id}-size-hint`}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {QR_RESOLUTIONS.map((r) => (
-                  <SelectItem key={r} value={String(r)}>
-                    {t.resolutionOption(r)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p id={`${id}-size-hint`} className="text-xs text-muted-foreground">
-              {t.resolutionHint}
-            </p>
-          </div>
-        </div>
-      </FormSection>
-      <Separator />
+  // Pieces shared by both arrangements.
+  const marginControl = (
+    <div className="grid gap-3">
+      <div className="flex items-center justify-between">
+        <Label htmlFor={`${id}-margin`}>{t.margin}</Label>
+        <output htmlFor={`${id}-margin`} className="font-mono text-sm tabular-nums">
+          {value.margin}%
+        </output>
+      </div>
+      <input
+        id={`${id}-margin`}
+        type="range"
+        min={QR_MARGIN_MIN}
+        max={QR_MARGIN_MAX}
+        step={1}
+        value={value.margin}
+        onChange={(e) => set("margin", Number(e.target.value))}
+        aria-describedby={`${id}-margin-hint`}
+        aria-valuetext={`${value.margin}%`}
+        className="h-9 w-full cursor-pointer accent-primary"
+      />
+      <p id={`${id}-margin-hint`} className="text-xs text-muted-foreground">
+        {t.marginHint}
+      </p>
+    </div>
+  );
+  const sizeControl = (
+    <div className="grid content-start gap-3">
+      <Label htmlFor={`${id}-size`}>{t.resolution}</Label>
+      <Select
+        value={String(value.size)}
+        onValueChange={(v) => set("size", Number(v) as QrStyle["size"])}
+      >
+        <SelectTrigger id={`${id}-size`} className="w-full" aria-describedby={`${id}-size-hint`}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {QR_RESOLUTIONS.map((r) => (
+            <SelectItem key={r} value={String(r)}>
+              {t.resolutionOption(r)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p id={`${id}-size-hint`} className="text-xs text-muted-foreground">
+        {t.resolutionHint}
+      </p>
+    </div>
+  );
+  const shapeControls = (
+    <>
       <FormSection title={t.dotStyle}>
         <QrStylePicker
           kind="dot"
@@ -165,64 +168,116 @@ export function QrStyleControls({
           onChange={(v) => set("eyeInnerStyle", v)}
         />
       </FormSection>
+    </>
+  );
+  const colorControls = (
+    <div className="flex flex-col gap-4">
+      <ColorInput
+        id={`${id}-fg`}
+        label={t.foreground}
+        value={value.foreground}
+        onChange={(v) => set("foreground", v)}
+      />
+      <ColorInput
+        id={`${id}-bg`}
+        label={t.background}
+        value={value.background}
+        onChange={(v) => set("background", v)}
+      />
+    </div>
+  );
+  const logoControl = (
+    <div className="grid gap-3">
+      <Label htmlFor={`${id}-logo`}>{t.logo}</Label>
+      <div className="flex flex-wrap items-center gap-3">
+        <FilePickerButton
+          id={`${id}-logo`}
+          accept={ALLOWED_LOGO_TYPES.join(",")}
+          onChange={onLogoChange}
+          describedBy={`${id}-logo-hint`}
+        >
+          <ImagePlus aria-hidden /> {t.logo}
+        </FilePickerButton>
+        {value.logoDataUrl && (
+          <Button type="button" variant="ghost" size="lg" onClick={() => set("logoDataUrl", null)}>
+            <X aria-hidden /> {t.removeLogo}
+          </Button>
+        )}
+      </div>
+      <p id={`${id}-logo-hint`} className="text-xs text-muted-foreground">
+        {t.logoHint}
+      </p>
+    </div>
+  );
+  const contrastAlert = (
+    <>
+      {!readable && (
+        <Alert variant="destructive" role="alert">
+          <AlertTriangle aria-hidden />
+          <AlertDescription>{t.lowContrast}</AlertDescription>
+        </Alert>
+      )}
+    </>
+  );
+  const resetButton = (
+    <Button
+      type="button"
+      variant="link"
+      className="justify-self-center"
+      onClick={() => onChange(DEFAULT_QR_STYLE)}
+    >
+      {t.resetStyle}
+    </Button>
+  );
+
+  if (preview) {
+    // Drawer: preview column (1/3) with the reset link above the preview and the size
+    // controls below it; settings column (2/3): colours and logo first, then the style pickers.
+    // Stacked on narrow screens.
+    return (
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
+        <div className="grid content-start gap-6 lg:sticky lg:top-0">
+          <div className="grid gap-2">
+            {resetButton}
+            {preview}
+          </div>
+          {marginControl}
+          {sizeControl}
+        </div>
+        <div className="grid min-w-0 content-start gap-8">
+          <FormSection title="">
+            {/* First row: colours and logo; wraps on narrow widths. */}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] items-start gap-x-8 gap-y-5">
+              {colorControls}
+              {logoControl}
+            </div>
+            {contrastAlert}
+          </FormSection>
+          <Separator />
+          {shapeControls}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid gap-8 lg:gap-10">
+      <FormSection title="">
+        <div className="grid gap-6 sm:grid-cols-2 sm:gap-12">
+          {marginControl}
+          {sizeControl}
+        </div>
+      </FormSection>
+      <Separator />
+      {shapeControls}
       <Separator />
       <FormSection title="">
         <div className="grid items-start gap-6 sm:grid-cols-2 sm:gap-12">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <ColorInput
-              id={`${id}-fg`}
-              label={t.foreground}
-              value={value.foreground}
-              onChange={(v) => set("foreground", v)}
-            />
-            <ColorInput
-              id={`${id}-bg`}
-              label={t.background}
-              value={value.background}
-              onChange={(v) => set("background", v)}
-            />
-          </div>
-          <div className="grid gap-3">
-            <Label htmlFor={`${id}-logo`}>{t.logo}</Label>
-            <div className="flex flex-wrap items-center gap-3">
-              <FilePickerButton
-                id={`${id}-logo`}
-                accept={ALLOWED_LOGO_TYPES.join(",")}
-                onChange={onLogoChange}
-                describedBy={`${id}-logo-hint`}
-              >
-                <ImagePlus aria-hidden /> {t.logo}
-              </FilePickerButton>
-              {value.logoDataUrl && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="lg"
-                  onClick={() => set("logoDataUrl", null)}
-                >
-                  <X aria-hidden /> {t.removeLogo}
-                </Button>
-              )}
-            </div>
-            <p id={`${id}-logo-hint`} className="text-xs text-muted-foreground">
-              {t.logoHint}
-            </p>
-          </div>
+          <div className="grid gap-5 sm:grid-cols-2">{colorControls}</div>
+          {logoControl}
         </div>
-        {!readable && (
-          <Alert variant="destructive" role="alert">
-            <AlertTriangle aria-hidden />
-            <AlertDescription>{t.lowContrast}</AlertDescription>
-          </Alert>
-        )}
-        <Button
-          type="button"
-          variant="link"
-          className="justify-self-start px-0"
-          onClick={() => onChange(DEFAULT_QR_STYLE)}
-        >
-          Alapértelmezett megjelenés
-        </Button>
+        {contrastAlert}
+        {resetButton}
       </FormSection>
     </div>
   );

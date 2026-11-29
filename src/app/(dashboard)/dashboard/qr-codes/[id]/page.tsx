@@ -1,14 +1,13 @@
-import { ArrowLeft, BarChart3, Copy, ExternalLink } from "lucide-react";
+import { ArrowLeft, BarChart3, Copy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getPublicEnv } from "@/config/env";
 import { messages } from "@/config/messages";
-import { CopyButton } from "@/components/copy-button";
 import { QrCampaignControl } from "@/features/campaigns/components/qr-campaign-control";
 import { getCampaign, listCampaignOptions } from "@/features/campaigns/queries";
 import { QrActiveSwitch } from "@/features/qr-codes/components/qr-active-switch";
@@ -75,62 +74,38 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
           utm: utmFromRecord(qr),
           style: parseQrStyle(qr.style),
         }}
-        dataAside={
-          <>
-            <Card className={qrEditorCardClass}>
-              <CardHeader>
-                <CardTitle>{t.redirectUrl}</CardTitle>
-                <CardDescription>{t.redirectHint}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <code
-                  className="block rounded-lg border bg-background/60 px-3 py-2 font-mono text-sm break-all"
-                  data-testid="redirect-url"
-                >
-                  {redirectUrl}
-                </code>
-                <div className="flex flex-wrap gap-3">
-                  <CopyButton value={redirectUrl} label={t.copy} copiedMessage={t.copied} />
-                  <Button asChild variant="ghost" size="lg">
-                    <a href={redirectUrl} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink aria-hidden /> {t.open}
-                    </a>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-            <Card className={qrEditorCardClass}>
-              <CardHeader>
-                <CardTitle>{t.status}</CardTitle>
-                <CardDescription id={`active-${qr.id}-hint`}>{t.activeHint}</CardDescription>
-              </CardHeader>
-              <CardContent>
+        previewExtras={
+          <Card className={qrEditorCardClass}>
+            <CardContent className="grid gap-4">
+              <div className="grid gap-1.5">
+                <p className="text-sm font-medium">{t.status}</p>
+                <p id={`active-${qr.id}-hint`} className="text-xs text-muted-foreground">
+                  {t.activeHint}
+                </p>
                 <QrActiveSwitch qrCodeId={qr.id} isActive={qr.is_active} />
-              </CardContent>
-            </Card>
-            <Card className={qrEditorCardClass}>
-              <CardHeader>
-                <CardTitle>{t.campaign}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <QrCampaignControl
-                  qrCodeId={qr.id}
-                  campaign={campaign && { id: campaign.id, name: campaign.name }}
-                  campaigns={campaignOptions}
-                />
-              </CardContent>
-            </Card>
-            <Card className={qrEditorCardClass}>
-              <CardContent>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
-                  <dt className="text-muted-foreground">{t.createdAt}</dt>
-                  <dd>{formatDateTime(qr.created_at)}</dd>
-                  <dt className="text-muted-foreground">{t.updatedAt}</dt>
-                  <dd>{formatDateTime(qr.updated_at)}</dd>
-                </dl>
-              </CardContent>
-            </Card>
-          </>
+              </div>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t pt-4 text-sm">
+                <dt className="text-muted-foreground">{t.createdAt}</dt>
+                <dd>{formatDateTime(qr.created_at)}</dd>
+                <dt className="text-muted-foreground">{t.updatedAt}</dt>
+                <dd>{formatDateTime(qr.updated_at)}</dd>
+              </dl>
+            </CardContent>
+          </Card>
+        }
+        dataExtras={
+          <Card className={qrEditorCardClass}>
+            <CardHeader>
+              <CardTitle>{t.campaign}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <QrCampaignControl
+                qrCodeId={qr.id}
+                campaign={campaign && { id: campaign.id, name: campaign.name }}
+                campaigns={campaignOptions}
+              />
+            </CardContent>
+          </Card>
         }
       />
     </>

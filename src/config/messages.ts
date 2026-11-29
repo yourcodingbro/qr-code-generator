@@ -91,6 +91,12 @@ export const messages = {
     tabData: "Adatok",
     tabPreview: "Előnézet",
     unsavedChanges: "Nem mentett módosítások",
+    editDesign: "Megjelenés szerkesztése",
+    resetStyle: "Alapértelmezett megjelenés",
+    applyDesign: "Alkalmazás",
+    closeDrawer: "Bezárás",
+    designDrawerHint:
+      "Az előnézet azonnal követi a beállításokat. Az „Alkalmazás” átveszi őket az oldalra; mentés a Mentés gombbal.",
     previewPendingUrl: "A végleges link a létrehozáskor mentődik el.",
     styleOption: (group: string, name: string) => `${group}: ${name}`,
     saveStyleHint: "A kiválasztott megjelenés a QR-kóddal együtt mentésre kerül.",
@@ -196,10 +202,10 @@ export const messages = {
     description:
       "A célhoz fűzött paraméterek: a céloldal analitikája ezekből látja, melyik kampányból és kihelyezésből jött a látogató. A nyomtatott kód nem változik.",
     fields: {
-      utm_source: { label: "Forrás (utm_source)", placeholder: "qr" },
-      utm_medium: { label: "Közeg (utm_medium)", placeholder: "print" },
-      utm_campaign: { label: "Kampány (utm_campaign)", placeholder: "tavaszi-akcio" },
-      utm_content: { label: "Kihelyezés (utm_content)", placeholder: "flyer" },
+      utm_source: { label: "Forrás (utm_source)", placeholder: "" },
+      utm_medium: { label: "Közeg (utm_medium)", placeholder: "" },
+      utm_campaign: { label: "Kampány (utm_campaign)", placeholder: "" },
+      utm_content: { label: "Kihelyezés (utm_content)", placeholder: "" },
       utm_term: { label: "Kulcsszó (utm_term)", placeholder: "" },
     },
     invalid: "Legfeljebb 200 karakter, sortörés nélkül.",

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,8 +40,11 @@ function setup() {
       defaultValues={defaults}
     />,
   );
-  return { user, save: () => user.click(screen.getByRole("button", { name: "Mentés" })) };
+  return { user, save: () => user.click(saveButtons()[0]) };
 }
+
+/** [top, bottom] Save buttons; both submit the same form. */
+const saveButtons = () => screen.getAllByRole("button", { name: /^Mentés/ });
 
 beforeEach(() => {
   updateQrCode.mockReset().mockResolvedValue({ ok: true, data: undefined });
@@ -61,7 +64,7 @@ describe("QrCodeForm (edit)", () => {
     expect(updateQrCode).toHaveBeenCalledWith(ID, { name: "Szórólap – Győr" });
     // The saved name is the new baseline: still shown, nothing left to save.
     expect(name).toHaveValue("Szórólap – Győr");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Mentés" })).toBeDisabled());
+    await waitFor(() => expect(saveButtons()[0]).toBeDisabled());
   });
 
   it("sends the destination and only the changed UTM field", async () => {
@@ -99,63 +102,88 @@ describe("QrCodeForm (edit)", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  describe("Data / Preview tabs", () => {
-    const tabEl = (name: string) => screen.getByRole("tab", { name });
+  describe("design drawer and the two Save buttons", () => {
     const margin = () => screen.getByLabelText(/Margó/i) as HTMLInputElement;
+    const openDrawer = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole("button", { name: "Megjelenés szerkesztése" }));
 
-    it("opens on Data and keeps unsaved edits across tab switches; one save sends both", async () => {
-      const { user, save } = setup();
-      expect(tabEl("Adatok")).toHaveAttribute("aria-selected", "true");
-      expect(screen.getByLabelText("Név")).toBeVisible();
+    it("starts the drawer from the current design; Apply updates the form and page preview", async () => {
+      const { user } = setup();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      await openDrawer(user);
+      const drawer = await screen.findByRole("dialog");
+      expect(within(drawer).getByText(`${DEFAULT_QR_STYLE.margin}%`)).toBeInTheDocument();
 
-      const name = screen.getByLabelText("Név");
-      await user.clear(name);
-      await user.type(name, "Új név");
-
-      await user.click(tabEl("Előnézet"));
-      expect(tabEl("Előnézet")).toHaveAttribute("aria-selected", "true");
       fireEvent.change(margin(), { target: { value: "8" } });
-      expect(screen.getByText("8%")).toBeInTheDocument(); // live preview controls updated
+      expect(within(drawer).getByText("8%")).toBeInTheDocument(); // live, inside the drawer
+      await user.click(within(drawer).getByRole("button", { name: "Alkalmazás" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-      await user.click(tabEl("Adatok"));
-      expect(screen.getByLabelText("Név")).toHaveValue("Új név");
-      await user.click(tabEl("Előnézet"));
-      expect(margin()).toHaveValue("8");
+      // Applied: the page shows unsaved design changes and both Save buttons are enabled.
+      expect(screen.getByText(/Nem mentett módosítások – a letöltés/)).toBeInTheDocument();
+      for (const button of saveButtons()) expect(button).toBeEnabled();
 
-      await save(); // from the Preview tab
-      await waitFor(() => expect(updateQrCode).toHaveBeenCalledTimes(1));
+      // Reopening starts from the applied design.
+      await openDrawer(user);
+      expect(within(await screen.findByRole("dialog")).getByText("8%")).toBeInTheDocument();
+    });
+
+    it("Cancel discards only the changes of that drawer session", async () => {
+      const { user } = setup();
+      await openDrawer(user);
+      fireEvent.change(margin(), { target: { value: "8" } });
+      await user.click(screen.getByRole("button", { name: "Alkalmazás" }));
+
+      await openDrawer(user);
+      fireEvent.change(margin(), { target: { value: "2" } });
+      await user.click(screen.getByRole("button", { name: "Mégse" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+      await openDrawer(user);
+      expect(within(await screen.findByRole("dialog")).getByText("8%")).toBeInTheDocument();
+    });
+
+    it("Esc also discards the session; without applied changes nothing is saved", async () => {
+      const { user } = setup();
+      await openDrawer(user);
+      fireEvent.change(margin(), { target: { value: "8" } });
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      for (const button of saveButtons()) expect(button).toBeDisabled();
+    });
+
+    it("saves data and design together from the bottom button, once, sharing the pending state", async () => {
+      let resolve!: (r: unknown) => void;
+      updateQrCode.mockReturnValue(new Promise((r) => (resolve = r)));
+      const { user } = setup();
+      await user.clear(screen.getByLabelText("Név"));
+      await user.type(screen.getByLabelText("Név"), "Új név");
+      await openDrawer(user);
+      fireEvent.change(margin(), { target: { value: "8" } });
+      await user.click(screen.getByRole("button", { name: "Alkalmazás" }));
+
+      const [top, bottom] = saveButtons();
+      await user.click(bottom);
+      await waitFor(() => expect(top).toBeDisabled());
+      expect(bottom).toBeDisabled();
+      await user.click(top); // ignored while pending
+      expect(updateQrCode).toHaveBeenCalledTimes(1);
       expect(updateQrCode).toHaveBeenCalledWith(ID, {
         name: "Új név",
         style: { ...DEFAULT_QR_STYLE, margin: 8 },
       });
+
+      resolve({ ok: true, data: undefined });
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(saveButtons()[0]).toBeDisabled()); // saved, nothing dirty
     });
 
-    it("supports arrow-key navigation between the tabs", async () => {
+    it("validates once for both buttons: an invalid name blocks saving from the top", async () => {
       const { user } = setup();
-      tabEl("Adatok").focus();
-      await user.keyboard("{ArrowRight}");
-      expect(tabEl("Előnézet")).toHaveFocus();
-      expect(tabEl("Előnézet")).toHaveAttribute("aria-selected", "true");
-    });
-
-    it("opens the Data tab and focuses an invalid name when saving from Preview", async () => {
-      const { user, save } = setup();
       await user.clear(screen.getByLabelText("Név"));
-      await user.click(tabEl("Előnézet"));
-      await save();
-      await waitFor(() => expect(tabEl("Adatok")).toHaveAttribute("aria-selected", "true"));
+      await user.click(saveButtons()[0]);
+      expect(await screen.findByText("Adj nevet a QR-kódnak.")).toBeInTheDocument();
       expect(screen.getByLabelText("Név")).toHaveFocus();
-      expect(updateQrCode).not.toHaveBeenCalled();
-    });
-
-    it("opens the Preview tab and focuses the colour when the contrast is too low", async () => {
-      const { user, save } = setup();
-      await user.click(tabEl("Előnézet"));
-      fireEvent.change(document.getElementById("qr-style-fg")!, { target: { value: "#ffffff" } });
-      await user.click(tabEl("Adatok"));
-      await save();
-      await waitFor(() => expect(tabEl("Előnézet")).toHaveAttribute("aria-selected", "true"));
-      expect(document.getElementById("qr-style-fg")).toHaveFocus();
       expect(updateQrCode).not.toHaveBeenCalled();
     });
   });
@@ -205,7 +233,7 @@ describe("QrCodeForm (edit)", () => {
       expect(screen.getByLabelText("Név")).toHaveValue("Szerkesztés alatt");
 
       // The synced field is not an unsaved change: saving sends only the name.
-      await user.click(screen.getByRole("button", { name: "Mentés" }));
+      await user.click(saveButtons()[1]);
       await waitFor(() => expect(updateQrCode).toHaveBeenCalledTimes(1));
       expect(updateQrCode).toHaveBeenCalledWith(ID, { name: "Szerkesztés alatt" });
     });

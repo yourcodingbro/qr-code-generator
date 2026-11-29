@@ -49,6 +49,7 @@ export function UtmFields({
                 placeholder={t.fields[key].placeholder}
                 autoComplete="off"
                 readOnly={locked}
+                disabled={locked}
                 className={locked ? "text-fg-3" : undefined}
                 aria-invalid={Boolean(error)}
                 aria-describedby={
@@ -57,11 +58,6 @@ export function UtmFields({
                 {...register(`utm.${key}`)}
               />
               {error && <FieldError id={`utm-${key}-error`}>{error}</FieldError>}
-              {!error && locked && (
-                <p id={`utm-${key}-hint`} className="text-xs text-fg-3">
-                  {t.campaignLockedHint}
-                </p>
-              )}
             </div>
           );
         })}

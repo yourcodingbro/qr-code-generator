@@ -4,6 +4,7 @@ import type QRCodeStyling from "qr-code-styling";
 import { useEffect, useRef } from "react";
 
 import { buildQrOptions, type QrStyle } from "@/lib/qr/qr-style";
+import { cn } from "@/lib/utils";
 
 /**
  * Live preview rendered with exactly the download options (saved resolution
@@ -11,7 +12,18 @@ import { buildQrOptions, type QrStyle } from "@/lib/qr/qr-style";
  * 2048px setting never makes the preview physically larger, and the library's
  * whole-pixel module rounding is identical to the exported file.
  */
-export function QrPreview({ data, style, label }: { data: string; style: QrStyle; label: string }) {
+export function QrPreview({
+  data,
+  style,
+  label,
+  className,
+}: {
+  data: string;
+  style: QrStyle;
+  label: string;
+  /** Size overrides, e.g. "max-w-none" to fill a wider column (always square). */
+  className?: string;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const qrRef = useRef<QRCodeStyling | null>(null);
 
@@ -39,7 +51,10 @@ export function QrPreview({ data, style, label }: { data: string; style: QrStyle
       ref={containerRef}
       role="img"
       aria-label={label}
-      className="mx-auto aspect-square w-full max-w-[280px] overflow-hidden rounded-xl border bg-white [&_svg]:h-auto [&_svg]:w-full"
+      className={cn(
+        "mx-auto aspect-square w-full max-w-[280px] overflow-hidden rounded-xl border bg-white [&_svg]:h-auto [&_svg]:w-full",
+        className,
+      )}
     />
   );
 }
