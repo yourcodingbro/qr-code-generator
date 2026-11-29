@@ -33,9 +33,10 @@ vi.mock("@/config/env", () => ({
 
 import { assignQrToCampaign, removeQrFromCampaign } from "@/features/campaigns/actions";
 import { createQrCode, updateQrCode } from "@/features/qr-codes/actions/qr-code-actions";
-import { campaignPrefill, duplicatePrefill, NEW_QR_UTM } from "@/features/qr-codes/prefill";
+import { NEW_QR_UTM } from "@/features/qr-codes/dynamic-url/prefill";
+import { campaignPrefill, duplicatePrefill } from "@/features/qr-codes/prefill";
 import { DEFAULT_QR_STYLE } from "@/lib/qr/qr-style";
-import { campaignUtmValue } from "@/lib/qr/utm";
+import { campaignUtmValue } from "@/features/qr-codes/dynamic-url/lib/utm";
 
 const CID = "6f1f2b1e-0c6a-4c8e-9a51-0e0b1c2d3e4f";
 const QID = "11111111-1111-4111-8111-111111111111";
@@ -67,6 +68,8 @@ describe("UTM defaults", () => {
       user_id: "u",
       name: "A",
       slug: "AbCdEfGh12",
+      type: "url",
+      content: null,
       destination_url: "https://pelda.hu/",
       is_active: true,
       style: null,
@@ -188,7 +191,7 @@ describe("updateQrCode and campaign codes", () => {
   it("only lets a standalone code change utm_campaign", async () => {
     results = [{ data: [{ id: QID }], error: null }];
     await updateQrCode(QID, { utm: { utm_campaign: "uj" } });
-    expect(calls[0].filters).toEqual([`id=${QID}`, "campaign_id is null"]);
+    expect(calls[0].filters).toEqual([`id=${QID}`, "campaign_id is null", "type=url"]);
   });
 
   it("explains the lock when the code is in a campaign", async () => {
@@ -206,6 +209,7 @@ describe("updateQrCode and campaign codes", () => {
   it("does not restrict other edits of a campaign code", async () => {
     results = [{ data: [{ id: QID }], error: null }];
     await updateQrCode(QID, { name: "Új", utm: { utm_content: "flyer" } });
-    expect(calls[0].filters).toEqual([`id=${QID}`]);
+    // UTM settings belong to Dynamic URL codes only.
+    expect(calls[0].filters).toEqual([`id=${QID}`, "type=url"]);
   });
 });

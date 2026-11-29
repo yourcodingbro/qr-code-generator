@@ -1,52 +1,74 @@
 import { messages } from "@/config/messages";
-import type { QrCode } from "@/features/qr-codes/types";
+import {
+  NEW_QR_UTM,
+  utmFromRecord,
+  type UtmFormValues,
+} from "@/features/qr-codes/dynamic-url/prefill";
+import { campaignUtmValue } from "@/features/qr-codes/dynamic-url/lib/utm";
+import {
+  defaultEventForm,
+  eventFormFromContent,
+  parseEventContent,
+  type EventFormInput,
+} from "@/features/qr-codes/events/schema";
+import {
+  defaultFeedbackForm,
+  parseFeedbackContent,
+  type FeedbackFormInput,
+} from "@/features/qr-codes/feedback/schema";
+import { qrTypeOf, type QrCode, type QrType } from "@/features/qr-codes/types";
 import { parseQrStyle, type QrStyle } from "@/lib/qr/qr-style";
-import { campaignUtmValue, DEFAULT_UTM_MEDIUM, UTM_KEYS, type UtmKey } from "@/lib/qr/utm";
 
-/** UTM values as form strings ("" = not configured). */
-export type UtmFormValues = Record<UtmKey, string>;
-
-export const EMPTY_UTM: UtmFormValues = Object.fromEntries(
-  UTM_KEYS.map((k) => [k, ""]),
-) as UtmFormValues;
-
-/** UTM starting values for a brand-new code: utm_medium=qr, everything else blank. */
-export const NEW_QR_UTM: UtmFormValues = { ...EMPTY_UTM, utm_medium: DEFAULT_UTM_MEDIUM };
-
-export function utmFromRecord(record: Partial<Record<UtmKey, string | null>>): UtmFormValues {
-  return Object.fromEntries(UTM_KEYS.map((k) => [k, record[k] ?? ""])) as UtmFormValues;
-}
-
+/** Starting values of the create form (all types; only the chosen type's part is used). */
 export type QrCreatePrefill = {
+  type: QrType;
   name: string;
   destinationUrl: string;
   style?: QrStyle;
   campaignId: string | null;
   utm: UtmFormValues;
+  event: EventFormInput;
+  feedback: FeedbackFormInput;
 };
 
 const NAME_MAX_LENGTH = 100;
 
-/** Starting values for duplicating a code: everything but the slug and the scans. */
+export function emptyPrefill(type: QrType): QrCreatePrefill {
+  return {
+    type,
+    name: "",
+    destinationUrl: "",
+    campaignId: null,
+    utm: NEW_QR_UTM,
+    event: defaultEventForm(),
+    feedback: defaultFeedbackForm(),
+  };
+}
+
+/** Starting values for duplicating a code: everything but the slug, scans and responses. */
 export function duplicatePrefill(qr: QrCode): QrCreatePrefill {
   const suffix = messages.qr.copySuffix;
+  const event = parseEventContent(qr.content);
+  const feedback = parseFeedbackContent(qr.content);
   return {
+    ...emptyPrefill(qrTypeOf(qr)),
     name: `${qr.name.slice(0, NAME_MAX_LENGTH - suffix.length)}${suffix}`,
-    destinationUrl: qr.destination_url,
+    destinationUrl: qr.destination_url ?? "",
     style: parseQrStyle(qr.style),
     campaignId: qr.campaign_id,
     utm: utmFromRecord(qr),
+    ...(event && { event: eventFormFromContent(event) }),
+    ...(feedback && { feedback }),
   };
 }
 
 /** Starting values for a new code in a campaign; utm_campaign starts as the campaign name. */
-export function campaignPrefill(campaign: {
-  id: string;
-  name: string;
-  default_destination_url: string | null;
-}): QrCreatePrefill {
+export function campaignPrefill(
+  campaign: { id: string; name: string; default_destination_url: string | null },
+  type: QrType = "url",
+): QrCreatePrefill {
   return {
-    name: "",
+    ...emptyPrefill(type),
     destinationUrl: campaign.default_destination_url ?? "",
     campaignId: campaign.id,
     utm: { ...NEW_QR_UTM, utm_campaign: campaignUtmValue(campaign.name) ?? "" },

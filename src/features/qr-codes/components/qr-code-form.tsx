@@ -1,16 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Download, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { useEffect, useMemo, useRef, useTransition } from "react";
+import { FormProvider, useForm, useWatch, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@yourcodingbro/components";
 import { messages } from "@/config/messages";
 import { updateQrCode } from "@/features/qr-codes/actions/qr-code-actions";
@@ -18,29 +17,46 @@ import {
   createQrCodeFormSchema,
   type QrCodeUpdateInput,
 } from "@/features/qr-codes/schemas/qr-code-schema";
-import { buildQrOptions, isReadableColorPair, qrStyleSchema } from "@/lib/qr/qr-style";
-import { UTM_KEYS } from "@/lib/qr/utm";
-import { cn } from "@/lib/utils";
+import { DestinationFields } from "@/features/qr-codes/dynamic-url/components/destination-fields";
+import { UTM_KEYS } from "@/features/qr-codes/dynamic-url/lib/utm";
+import { EMPTY_UTM, type UtmFormValues } from "@/features/qr-codes/dynamic-url/prefill";
+import { EventFields } from "@/features/qr-codes/events/components/event-fields";
+import { defaultEventForm, type EventFormInput } from "@/features/qr-codes/events/schema";
+import { FeedbackFields } from "@/features/qr-codes/feedback/components/feedback-fields";
+import { defaultFeedbackForm, type FeedbackFormInput } from "@/features/qr-codes/feedback/schema";
+import type { QrType } from "@/features/qr-codes/types";
+import type { QrStyle } from "@/lib/qr/qr-style";
 
-import { QrDesignDrawer } from "./qr-design-drawer";
+import { QrCodeCard } from "./qr-code-card";
+import { QrEditorLayout } from "./qr-editor-layout";
 import { qrEditorCardClass } from "./qr-editor-spacing";
-import { QrPreview } from "./qr-preview";
-import { UtmFields } from "./utm-fields";
-import { Separator } from "@/components/ui/separator";
+import { QrPagePreview } from "./qr-page-preview";
 
-function createEditSchema(qrBaseUrl: string) {
-  return createQrCodeFormSchema(qrBaseUrl).extend({ style: qrStyleSchema });
-}
-type EditInput = z.input<ReturnType<typeof createEditSchema>>;
-type EditValues = z.output<ReturnType<typeof createEditSchema>>;
+/** Every type's fields; the schema of the code's type validates only its own part. */
+type EditFormValues = {
+  name: string;
+  style: QrStyle;
+  destinationUrl: string;
+  utm: UtmFormValues;
+  event: EventFormInput;
+  feedback: FeedbackFormInput;
+};
+
+/** The saved values: name, appearance and the code type's settings. */
+export type QrEditDefaults = Pick<EditFormValues, "name" | "style"> &
+  Partial<Omit<EditFormValues, "name" | "style">>;
 
 type Props = {
   qrBaseUrl: string;
   qrCodeId: string;
-  /** Saved name, destination, UTM values and appearance. */
-  defaultValues: EditInput;
-  /** The permanent /r/ URL the QR code encodes (never the destination). */
-  redirectUrl: string;
+  /** Dynamic URL (default), Event page or Feedback form; fixed at creation. */
+  type?: QrType;
+  /** Saved name, the type's settings and appearance. */
+  defaultValues: QrEditDefaults;
+  /** The code's permanent slug (the public page path of Event / Feedback codes). */
+  slug: string;
+  /** What the QR code encodes: the /r/ link of a URL code, the public page of others. */
+  qrUrl: string;
   /** Download file name without extension. */
   fileName: string;
   /** Non-visual cards below the data form (campaign membership). */
@@ -52,11 +68,12 @@ type Props = {
 };
 
 /**
- * Edits an existing QR code. Left: name, destination and UTM settings. Right (sticky on
- * desktop): the preview with an Edit button that opens the design drawer, then status and
- * dates. One form, saved by the Save button at the top or the bottom: both submit the same
- * form, share validation and the pending state, and send every changed field (details and
- * design) in one update. Creation: QrCodeCreateForm.
+ * Edits an existing QR code in the shared editor layout (same as creation): left the name
+ * and the type's settings; right (sticky on desktop) the public page preview of Event and
+ * Feedback codes, the QR image with the design drawer's Edit button, then status and dates.
+ * One form, saved by the Save button at the top or the bottom: both submit the same form,
+ * share validation and the pending state, and send every changed field (details and
+ * design) in one update.
  */
 export function QrCodeForm(props: Props) {
   const router = useRouter();
@@ -64,11 +81,21 @@ export function QrCodeForm(props: Props) {
   // Blocks a second submit (e.g. a quick click on the other Save button) before React
   // re-renders both buttons disabled.
   const submittingRef = useRef(false);
-  const [downloading, setDownloading] = useState(false);
-  const schema = useMemo(() => createEditSchema(props.qrBaseUrl), [props.qrBaseUrl]);
-  const form = useForm<EditInput, unknown, EditValues>({
-    resolver: zodResolver(schema),
-    defaultValues: props.defaultValues,
+  const type = props.type ?? "url";
+  const schema = useMemo(
+    () => createQrCodeFormSchema(props.qrBaseUrl, type),
+    [props.qrBaseUrl, type],
+  );
+  const form = useForm<EditFormValues>({
+    // The type's schema validates its own part and ignores the other types' fields.
+    resolver: zodResolver(schema) as unknown as Resolver<EditFormValues>,
+    defaultValues: {
+      destinationUrl: "",
+      utm: EMPTY_UTM,
+      event: defaultEventForm(),
+      feedback: defaultFeedbackForm(),
+      ...props.defaultValues,
+    },
     mode: "onBlur",
   });
   const { errors, isDirty } = form.formState;
@@ -84,7 +111,6 @@ export function QrCodeForm(props: Props) {
 
   const style = useWatch({ control: form.control, name: "style" });
   const styleDirty = form.getFieldState("style", form.formState).isDirty;
-  const readable = isReadableColorPair(style.foreground, style.background);
   const t = messages.qr;
 
   // Validates the whole form, then sends only the edited fields (raw input; the server re-validates).
@@ -93,13 +119,18 @@ export function QrCodeForm(props: Props) {
     submittingRef.current = true;
     const input = form.getValues();
     const dirty = form.formState.dirtyFields;
-    const dirtyUtm = UTM_KEYS.filter((k) => dirty.utm?.[k]);
+    const dirtyUtm = type === "url" ? UTM_KEYS.filter((k) => dirty.utm?.[k]) : [];
+    const sectionDirty = (section: object | undefined) =>
+      Object.values(section ?? {}).some(Boolean);
     const patch: QrCodeUpdateInput = {
       ...(dirty.name && { name: input.name }),
-      ...(dirty.destinationUrl && { destinationUrl: input.destinationUrl }),
+      ...(type === "url" && dirty.destinationUrl && { destinationUrl: input.destinationUrl }),
       ...(dirtyUtm.length > 0 && {
         utm: Object.fromEntries(dirtyUtm.map((k) => [k, input.utm?.[k] ?? ""])),
       }),
+      // An Event or Feedback page is saved as a whole when any of its fields changed.
+      ...(type === "event" && sectionDirty(dirty.event) && { event: input.event }),
+      ...(type === "feedback" && sectionDirty(dirty.feedback) && { feedback: input.feedback }),
       ...(form.getFieldState("style").isDirty && { style: input.style }),
     };
 
@@ -110,6 +141,8 @@ export function QrCodeForm(props: Props) {
       if (!result.ok) {
         for (const [key, message] of Object.entries(result.fieldErrors ?? {})) {
           if (key === "name" || key === "destinationUrl") form.setError(key, { message });
+          if (key === "event") form.setError("event.title", { message });
+          if (key === "feedback") form.setError("feedback.title", { message });
         }
         if (result.fieldErrors?.style) form.setError("style", { message: t.styleInvalid });
         if (!result.fieldErrors?.name && !result.fieldErrors?.destinationUrl) {
@@ -125,22 +158,6 @@ export function QrCodeForm(props: Props) {
     });
   }
 
-  async function download(extension: "png" | "svg") {
-    if (!readable) return;
-    setDownloading(true);
-    try {
-      const { default: QRCode } = await import("qr-code-styling");
-      // Same options as the preview at the chosen resolution (PNG pixels / SVG size).
-      const options = buildQrOptions(props.redirectUrl, style);
-      const qr = new QRCode({ ...options, type: extension === "png" ? "canvas" : "svg" });
-      await qr.download({ name: props.fileName, extension });
-    } catch {
-      toast.error(messages.auth.genericError);
-    } finally {
-      setDownloading(false);
-    }
-  }
-
   const styleError = errors.style
     ? errors.style.foreground?.message === "low_contrast"
       ? t.lowContrast
@@ -148,13 +165,8 @@ export function QrCodeForm(props: Props) {
     : null;
 
   /** Top and bottom Save: same form, same validation, same pending state. */
-  const saveBar = (position: "top" | "bottom") => (
-    <div
-      className={cn(
-        "flex items-center justify-end gap-3",
-        position === "bottom" && "mt-6 border-t pt-4 lg:mt-8",
-      )}
-    >
+  const saveActions = (position: "top" | "bottom") => (
+    <>
       {isDirty && position === "top" && (
         <p role="status" className="mr-auto text-sm text-muted-foreground">
           {t.unsavedChanges}
@@ -164,7 +176,7 @@ export function QrCodeForm(props: Props) {
         {pending && <Loader2 className="animate-spin" aria-hidden />}
         {pending ? t.saving : t.save}
       </Button>
-    </div>
+    </>
   );
 
   return (
@@ -174,114 +186,63 @@ export function QrCodeForm(props: Props) {
         noValidate
         aria-busy={pending}
       >
-        {saveBar("top")}
-        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-8">
-          {/* Sticky below the dashboard header on desktop; normal flow on mobile. */}
-          <aside
-            aria-label={t.preview}
-            className="grid content-start gap-4 lg:sticky lg:top-24 lg:order-2"
-          >
-            <Card className={qrEditorCardClass}>
-              <CardContent className="grid gap-4">
-                <div className="mx-auto w-full max-w-64">
-                  <QrPreview
-                    data={props.redirectUrl}
-                    style={style}
-                    label={`${t.preview}: ${props.redirectUrl}`}
-                  />
-                </div>
-                <QrDesignDrawer
-                  value={style}
-                  previewData={props.redirectUrl}
-                  onApply={(next) =>
-                    form.setValue("style", next, { shouldDirty: true, shouldValidate: true })
-                  }
+        <QrEditorLayout
+          actions={saveActions}
+          preview={
+            <>
+              {type !== "url" && (
+                <QrPagePreview
+                  type={type}
+                  slug={props.slug}
+                  pageUrl={props.qrUrl}
+                  qrBaseUrl={props.qrBaseUrl}
                 />
-                {styleDirty && (
-                  <p role="status" className="text-xs text-muted-foreground">
-                    {t.unsavedStyle}
-                  </p>
+              )}
+              <QrCodeCard
+                data={props.qrUrl}
+                style={style}
+                onApplyStyle={(next) =>
+                  form.setValue("style", next, { shouldDirty: true, shouldValidate: true })
+                }
+                styleDirty={styleDirty}
+                styleError={styleError}
+                download={{ fileName: props.fileName }}
+              />
+              {props.previewExtras}
+            </>
+          }
+        >
+          <Card className={qrEditorCardClass}>
+            <CardHeader>
+              <CardTitle>{t.edit}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <FieldGroup className="gap-6">
+                <Field data-invalid={Boolean(errors.name)}>
+                  <FieldLabel htmlFor="qr-name">{t.name}</FieldLabel>
+                  <Input
+                    id="qr-name"
+                    placeholder={t.namePlaceholder}
+                    autoComplete="off"
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={errors.name ? "qr-name-error" : undefined}
+                    {...form.register("name")}
+                  />
+                  {errors.name && <FieldError id="qr-name-error">{errors.name.message}</FieldError>}
+                </Field>
+                {type === "url" && (
+                  <DestinationFields
+                    qrBaseUrl={props.qrBaseUrl}
+                    campaignLocked={props.inCampaign}
+                  />
                 )}
-                {styleError && <FieldError>{styleError}</FieldError>}
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => download("png")}
-                    disabled={!readable || downloading}
-                  >
-                    <Download aria-hidden /> {t.downloadPng}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => download("svg")}
-                    disabled={!readable || downloading}
-                  >
-                    <Download aria-hidden /> {t.downloadSvg}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-            {props.previewExtras}
-          </aside>
-
-          <div className="grid min-w-0 content-start gap-6 lg:gap-8">
-            <Card className={qrEditorCardClass}>
-              <CardHeader>
-                <CardTitle>{t.edit}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <FieldGroup className="gap-6">
-                  <Field data-invalid={Boolean(errors.name)}>
-                    <FieldLabel htmlFor="qr-name">{t.name}</FieldLabel>
-                    <Input
-                      id="qr-name"
-                      placeholder={t.namePlaceholder}
-                      autoComplete="off"
-                      aria-invalid={Boolean(errors.name)}
-                      aria-describedby={errors.name ? "qr-name-error" : undefined}
-                      {...form.register("name")}
-                    />
-                    {errors.name && (
-                      <FieldError id="qr-name-error">{errors.name.message}</FieldError>
-                    )}
-                  </Field>
-                  <Field data-invalid={Boolean(errors.destinationUrl)}>
-                    <FieldLabel htmlFor="qr-destination">{t.destinationUrl}</FieldLabel>
-                    <Input
-                      id="qr-destination"
-                      type="url"
-                      inputMode="url"
-                      placeholder={t.destinationPlaceholder}
-                      autoComplete="off"
-                      aria-invalid={Boolean(errors.destinationUrl)}
-                      aria-describedby={
-                        errors.destinationUrl ? "qr-destination-error" : "qr-destination-hint"
-                      }
-                      {...form.register("destinationUrl")}
-                    />
-                    {errors.destinationUrl ? (
-                      <FieldError id="qr-destination-error">
-                        {errors.destinationUrl.message}
-                      </FieldError>
-                    ) : (
-                      <FieldDescription id="qr-destination-hint">
-                        {t.destinationHint}
-                      </FieldDescription>
-                    )}
-                  </Field>
-                  <Separator />
-                  <UtmFields qrBaseUrl={props.qrBaseUrl} campaignLocked={props.inCampaign} />
-                </FieldGroup>
-              </CardContent>
-            </Card>
-            {props.dataExtras}
-          </div>
-        </div>
-        {saveBar("bottom")}
+                {type === "event" && <EventFields />}
+                {type === "feedback" && <FeedbackFields />}
+              </FieldGroup>
+            </CardContent>
+          </Card>
+          {props.dataExtras}
+        </QrEditorLayout>
       </form>
     </FormProvider>
   );

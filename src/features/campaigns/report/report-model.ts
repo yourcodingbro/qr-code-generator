@@ -1,7 +1,8 @@
 import { messages } from "@/config/messages";
+import { qrTargetLabel } from "@/features/qr-codes/types";
 import type { DashboardQrRow } from "@/features/dashboard/overview";
 import { isoDateInAppTimeZone } from "@/lib/format";
-import { buildDestinationUrl, type UtmParams } from "@/lib/qr/utm";
+import { buildDestinationUrl, type UtmParams } from "@/features/qr-codes/dynamic-url/lib/utm";
 import { kebabCase } from "@/lib/utils";
 
 export type CampaignReportRow = {
@@ -28,7 +29,10 @@ export function buildReportRows(
 ): CampaignReportRow[] {
   return ranked.map((row) => ({
     name: row.name,
-    destinationUrl: buildDestinationUrl(row.destinationUrl, utmById.get(row.id)),
+    // Event and Feedback codes open a page: the report names it instead of a URL.
+    destinationUrl: row.destinationUrl
+      ? buildDestinationUrl(row.destinationUrl, utmById.get(row.id))
+      : qrTargetLabel(row.type, null, messages.qrTypes),
     scanCount: row.scanCount,
     createdAt: row.createdAt,
   }));

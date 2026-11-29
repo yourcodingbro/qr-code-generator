@@ -1,98 +1,95 @@
 import { z } from "zod";
 
 import { messages } from "@/config/messages";
+import {
+  destinationUrlSchema,
+  utmFormSchema,
+  utmPatchSchema,
+} from "@/features/qr-codes/dynamic-url/schema";
+import { eventFormSchema } from "@/features/qr-codes/events/schema";
+import { feedbackContentSchema } from "@/features/qr-codes/feedback/schema";
+import type { QrType } from "@/features/qr-codes/types";
 import { QR_SLUG_PATTERN } from "@/lib/qr/create-slug";
-import { validateDestinationUrl } from "@/lib/qr/destination-url";
 import { qrStyleSchema } from "@/lib/qr/qr-style";
-import { UTM_KEYS, utmValueSchema, type UtmKey } from "@/lib/qr/utm";
 
-const utmField = z
+export const qrNameSchema = z
   .string()
-  .optional()
-  .transform((v, ctx) => {
-    const parsed = utmValueSchema.safeParse(v ?? "");
-    if (!parsed.success) {
-      ctx.addIssue({ code: "custom", message: messages.utm.invalid });
-      return z.NEVER;
-    }
-    return parsed.data;
-  });
+  .trim()
+  .min(1, { error: messages.qr.nameRequired })
+  .max(100, { error: messages.qr.nameTooLong });
 
-/** Optional UTM values; blanks become null (not configured). */
-export const utmFormSchema = z
-  .object(Object.fromEntries(UTM_KEYS.map((k) => [k, utmField])) as Record<UtmKey, typeof utmField>)
-  .prefault({});
+/** Type-specific settings shown in the editor's data section. */
+function typeFields(type: QrType, qrBaseUrl: string) {
+  switch (type) {
+    case "url":
+      return { destinationUrl: destinationUrlSchema(qrBaseUrl), utm: utmFormSchema };
+    case "event":
+      return { event: eventFormSchema };
+    case "feedback":
+      return { feedback: feedbackContentSchema };
+  }
+}
 
-/** Shared by the client form and the server actions. */
-export function createQrCodeFormSchema(qrBaseUrl: string) {
+/** The edit form of one code (name + its type's settings + appearance). */
+export function createQrCodeFormSchema(qrBaseUrl: string, type: QrType = "url") {
   return z.object({
-    name: z
-      .string()
-      .trim()
-      .min(1, { error: messages.qr.nameRequired })
-      .max(100, { error: messages.qr.nameTooLong }),
-    destinationUrl: z
-      .string()
-      .trim()
-      .transform((value, ctx) => {
-        const result = validateDestinationUrl(value, qrBaseUrl);
-        if (!result.ok) {
-          ctx.addIssue({ code: "custom", message: messages.destinationErrors[result.error] });
-          return z.NEVER;
-        }
-        return result.url;
-      }),
-    utm: utmFormSchema,
-  });
-}
-
-/**
- * Edit payload: only the fields the user changed (details and/or appearance, saved
- * together). Absent keys stay absent, so a name-only edit never rewrites other columns.
- */
-export function createQrCodeUpdateSchema(qrBaseUrl: string) {
-  const full = createQrCodeFormSchema(qrBaseUrl).shape;
-  return z
-    .object({
-      name: full.name.optional(),
-      destinationUrl: full.destinationUrl.optional(),
-      utm: z
-        .object(
-          Object.fromEntries(UTM_KEYS.map((k) => [k, utmField.optional()])) as Record<
-            UtmKey,
-            z.ZodOptional<typeof utmField>
-          >,
-        )
-        .optional(),
-      /** The full appearance, when it changed (validated like on creation). */
-      style: qrStyleSchema.optional(),
-    })
-    .strict();
-}
-
-export type QrCodeUpdateInput = z.input<ReturnType<typeof createQrCodeUpdateSchema>>;
-
-/**
- * Creation form: details plus the chosen appearance and the client-generated
- * slug used for the live preview. Everything is re-validated on the server.
- */
-export function createQrCodeCreateSchema(qrBaseUrl: string) {
-  return createQrCodeFormSchema(qrBaseUrl).extend({
-    slug: z.string().regex(QR_SLUG_PATTERN),
+    name: qrNameSchema,
     style: qrStyleSchema,
-    /** Optional campaign; the database only accepts the owner's own campaigns. */
-    campaignId: z
-      .union([z.literal(""), z.uuid()])
-      .nullable()
-      .optional()
-      .transform((v) => v || null),
+    ...typeFields(type, qrBaseUrl),
   });
+}
+
+const campaignIdField = z
+  .union([z.literal(""), z.uuid()])
+  .nullable()
+  .optional()
+  .transform((v) => v || null);
+
+const createBase = {
+  name: qrNameSchema,
+  slug: z.string().regex(QR_SLUG_PATTERN),
+  style: qrStyleSchema,
+  /** Optional campaign; the database only accepts the owner's own campaigns. */
+  campaignId: campaignIdField,
+  // Event and Feedback codes keep UTM values too (campaign assignment sets utm_campaign).
+  utm: utmFormSchema,
+};
+
+/** Server-side creation input: any of the three types (re-validated on the server). */
+export function createQrCodeCreateSchema(qrBaseUrl: string) {
+  return z.discriminatedUnion("type", [
+    z.object({
+      ...createBase,
+      type: z.literal("url"),
+      destinationUrl: destinationUrlSchema(qrBaseUrl),
+    }),
+    z.object({ ...createBase, type: z.literal("event"), event: eventFormSchema }),
+    z.object({ ...createBase, type: z.literal("feedback"), feedback: feedbackContentSchema }),
+  ]);
 }
 
 export type QrCodeCreateInput = z.input<ReturnType<typeof createQrCodeCreateSchema>>;
 export type QrCodeCreateValues = z.output<ReturnType<typeof createQrCodeCreateSchema>>;
 
-export type QrCodeFormInput = z.input<ReturnType<typeof createQrCodeFormSchema>>;
-export type QrCodeFormValues = z.output<ReturnType<typeof createQrCodeFormSchema>>;
+/**
+ * Edit payload: only the fields the user changed (details and/or appearance, saved
+ * together). Absent keys stay absent, so a name-only edit never rewrites other columns.
+ * `event` / `feedback` replace that type's page content as a whole.
+ */
+export function createQrCodeUpdateSchema(qrBaseUrl: string) {
+  return z
+    .object({
+      name: qrNameSchema.optional(),
+      destinationUrl: destinationUrlSchema(qrBaseUrl).optional(),
+      utm: utmPatchSchema.optional(),
+      /** The full appearance, when it changed (validated like on creation). */
+      style: qrStyleSchema.optional(),
+      event: eventFormSchema.optional(),
+      feedback: feedbackContentSchema.optional(),
+    })
+    .strict();
+}
+
+export type QrCodeUpdateInput = z.input<ReturnType<typeof createQrCodeUpdateSchema>>;
 
 export const qrCodeIdSchema = z.uuid();

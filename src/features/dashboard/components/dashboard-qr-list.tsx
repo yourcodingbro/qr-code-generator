@@ -5,6 +5,7 @@ import { RelativeTime } from "@/components/relative-time";
 import { messages } from "@/config/messages";
 import { RemoveFromCampaignButton } from "@/features/campaigns/components/remove-from-campaign-button";
 import type { DashboardQrRow } from "@/features/dashboard/overview";
+import { qrTargetLabel } from "@/features/qr-codes/types";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -73,9 +74,12 @@ export function DashboardQrList({
                   {qr.name}
                 </Link>
               )}
-              <p className="truncate text-sm text-fg-3" title={qr.destinationUrl}>
+              <p
+                className="truncate text-sm text-fg-3"
+                title={qrTargetLabel(qr.type, qr.destinationUrl, messages.qrTypes)}
+              >
                 <span className="sr-only">{t.destination}: </span>
-                {qr.destinationUrl}
+                {qrTargetLabel(qr.type, qr.destinationUrl, messages.qrTypes)}
               </p>
             </div>
 

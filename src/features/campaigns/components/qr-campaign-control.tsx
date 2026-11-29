@@ -17,7 +17,7 @@ import { toast } from "sonner";
 
 import { messages } from "@/config/messages";
 import { assignQrToCampaign, removeQrFromCampaign } from "@/features/campaigns/actions";
-import { campaignUtmValue } from "@/lib/qr/utm";
+import { campaignUtmValue } from "@/features/qr-codes/dynamic-url/lib/utm";
 
 type CampaignOption = { id: string; name: string };
 

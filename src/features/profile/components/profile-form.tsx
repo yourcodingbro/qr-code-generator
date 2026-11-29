@@ -9,7 +9,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input } from "@yourcodingbro/components";
 import { messages } from "@/config/messages";
 import { updateProfileNames } from "@/features/profile/actions";
 import {

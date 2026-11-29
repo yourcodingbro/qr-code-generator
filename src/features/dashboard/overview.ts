@@ -1,7 +1,11 @@
+import { qrTypeOf, type QrType } from "@/features/qr-codes/types";
+
 export type DashboardQrRow = {
   id: string;
   name: string;
-  destinationUrl: string;
+  /** Null for Event and Feedback codes (they open a page, not a URL). */
+  destinationUrl: string | null;
+  type: QrType;
   createdAt: string;
   /** qr_codes.is_active: whether the redirect is live (the app's only status flag). */
   isActive: boolean;
@@ -81,7 +85,8 @@ export function summarizeDashboardHome(
 export function toDashboardRow(row: {
   id: string;
   name: string;
-  destination_url: string;
+  destination_url: string | null;
+  type: string;
   created_at: string;
   is_active: boolean;
   campaign_id: string | null;
@@ -91,6 +96,7 @@ export function toDashboardRow(row: {
     id: row.id,
     name: row.name,
     destinationUrl: row.destination_url,
+    type: qrTypeOf(row),
     createdAt: row.created_at,
     isActive: row.is_active,
     campaignId: row.campaign_id,

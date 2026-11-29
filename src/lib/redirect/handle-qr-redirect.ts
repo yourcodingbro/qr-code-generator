@@ -1,18 +1,14 @@
-import { geolocation, ipAddress } from "@vercel/functions";
 import { NextResponse, type NextRequest } from "next/server";
 
-import {
-  identifyVisitor,
-  VISITOR_COOKIE_NAME,
-  visitorCookieOptions,
-} from "@/lib/analytics/identify-visitor";
-import { isBotRequest, parseUserAgent } from "@/lib/analytics/parse-user-agent";
-import type { ScanMetadata, ScanRecord } from "@/lib/analytics/record-scan";
+import { captureScan } from "@/lib/analytics/capture-scan";
+import { VISITOR_COOKIE_NAME, visitorCookieOptions } from "@/lib/analytics/identify-visitor";
+import type { ScanRecord } from "@/lib/analytics/record-scan";
 import { isValidQrSlug } from "@/lib/qr/create-slug";
-import { validateDestinationUrl } from "@/lib/qr/destination-url";
-import { buildDestinationUrl, type UtmParams } from "@/lib/qr/utm";
-import { trimToNull } from "@/lib/string";
+import { validateDestinationUrl } from "@/features/qr-codes/dynamic-url/lib/destination-url";
+import { buildDestinationUrl, type UtmParams } from "@/features/qr-codes/dynamic-url/lib/utm";
 
+/** A Dynamic URL code (/r/[slug] is reserved for them; Event and Feedback codes encode
+ *  their public page URL directly). */
 export type RedirectQrCode = {
   id: string;
   destinationUrl: string;
@@ -33,7 +29,6 @@ export type RedirectDeps = {
 };
 
 const NO_STORE = "no-store";
-const GEO_FIELD_MAX_LENGTH = 128;
 
 function unavailableResponse(status: 404 | 410 | 503, message: string): NextResponse {
   const html = `<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>QR-kód nem elérhető</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:16px}main{max-width:28rem;text-align:center}h1{font-size:1.25rem;margin:0 0 .5rem}p{color:#94a3b8;margin:0}</style></head><body><main><h1>Ez a QR-kód nem elérhető</h1><p>${message}</p></main></body></html>`;
@@ -89,41 +84,12 @@ export async function handleQrRedirect(
     return response;
   }
 
-  // Capture every request value before scheduling background work.
-  const userAgent = request.headers.get("user-agent") ?? "";
-  const isBot = isBotRequest(userAgent);
-  const geo = geolocation(request);
-  const ua = parseUserAgent(userAgent);
-  const metadata: ScanMetadata = {
-    countryCode: trimToNull(geo.country, GEO_FIELD_MAX_LENGTH),
-    region: trimToNull(geo.countryRegion, GEO_FIELD_MAX_LENGTH),
-    city: trimToNull(geo.city, GEO_FIELD_MAX_LENGTH),
-    browser: ua.browser,
-    operatingSystem: ua.operatingSystem,
-    deviceType: ua.deviceType,
-  };
-  const scannedAt = new Date();
-  const qrCodeId = qrCode.id;
-
-  let record: ScanRecord;
-  if (isBot) {
-    record = { kind: "bot", qrCodeId, scannedAt, metadata };
-  } else {
-    const identity = identifyVisitor({
-      secret: deps.analyticsSecret,
-      cookieValue: request.cookies.get(VISITOR_COOKIE_NAME)?.value,
-      ip: ipAddress(request),
-      userAgent,
-    });
-    if (identity.cookieToSet) {
-      response.cookies.set(
-        VISITOR_COOKIE_NAME,
-        identity.cookieToSet,
-        visitorCookieOptions(deps.isProduction),
-      );
-    }
-    record = { kind: "human", qrCodeId, scannedAt, visitorHash: identity.visitorHash, metadata };
+  // Same scan rules as the public Event and Feedback pages.
+  const { record, cookieToSet } = captureScan(request, qrCode.id, deps.analyticsSecret);
+  if (cookieToSet) {
+    response.cookies.set(VISITOR_COOKIE_NAME, cookieToSet, visitorCookieOptions(deps.isProduction));
   }
+  const qrCodeId = qrCode.id;
 
   deps.schedule(async () => {
     try {

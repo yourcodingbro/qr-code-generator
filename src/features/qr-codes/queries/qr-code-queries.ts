@@ -10,7 +10,7 @@ export async function listQrCodes(limit = 200): Promise<QrCodeListItem[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("qr_codes")
-    .select("id, user_id, name, slug, destination_url, is_active, created_at, updated_at")
+    .select("id, user_id, name, slug, type, destination_url, is_active, created_at, updated_at")
     .order("created_at", { ascending: false })
     .limit(limit);
   if (error) throw new Error(`Failed to load QR codes (${error.code})`);

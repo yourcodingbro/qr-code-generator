@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getCampaign, getCampaignOverview } from "@/features/campaigns/queries";
-import type { UtmParams } from "@/lib/qr/utm";
+import type { UtmParams } from "@/features/qr-codes/dynamic-url/lib/utm";
 import { createSupabaseServerClient } from "@/supabase/server";
 
 import { buildReportRows, type CampaignReport } from "./report-model";

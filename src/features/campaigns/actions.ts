@@ -7,7 +7,7 @@ import { messages } from "@/config/messages";
 import { requireUser } from "@/features/auth/queries";
 import { campaignIdSchema, createCampaignSchema } from "@/features/campaigns/schemas";
 import { qrCodeIdSchema } from "@/features/qr-codes/schemas/qr-code-schema";
-import { campaignUtmValue } from "@/lib/qr/utm";
+import { campaignUtmValue } from "@/features/qr-codes/dynamic-url/lib/utm";
 import { firstErrorPerField } from "@/lib/utils";
 import { createSupabaseServerClient } from "@/supabase/server";
 import type { ActionResult } from "@/types/action-result";

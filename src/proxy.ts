@@ -1,7 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
 import { getPublicEnv } from "@/config/env";
+import { getAnalyticsSecret } from "@/config/server-env";
+import { recordScan } from "@/lib/analytics/record-scan";
+import { trackPublicPageScan } from "@/lib/analytics/track-page-scan";
+import { getSupabaseAdminClient } from "@/supabase/admin";
 import { isPathWithin } from "@/lib/utils";
 import type { Database } from "@/types/database";
 
@@ -11,8 +15,9 @@ const AUTH_PAGES = ["/login", "/register"];
 /**
  * Refreshes the Supabase session cookie and performs optimistic redirects.
  * Authorization is still enforced server-side (DAL + RLS) on every data access.
+ * Also records scans of the public Event and Feedback pages (their codes encode the page).
  */
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
   let response = NextResponse.next({ request });
   const env = getPublicEnv();
 
@@ -55,6 +60,22 @@ export async function proxy(request: NextRequest) {
     return redirectWithCookies(url, response);
   }
 
+  await trackPublicPageScan(request, response, {
+    findPage: async (type, slug) => {
+      const { data, error } = await getSupabaseAdminClient()
+        .from("qr_codes")
+        .select("id, is_active")
+        .eq("slug", slug)
+        .eq("type", type)
+        .maybeSingle();
+      if (error) throw new Error(`lookup failed (${error.code})`);
+      return data && { id: data.id, isActive: data.is_active };
+    },
+    recordScan: (record) => recordScan(getSupabaseAdminClient(), record),
+    schedule: (task) => event.waitUntil(task()),
+    analyticsSecret: getAnalyticsSecret(),
+    isProduction: process.env.NODE_ENV === "production",
+  });
   return response;
 }
 

@@ -21,6 +21,7 @@ const rows: DashboardQrRow[] = [
   {
     id: "a",
     name: "Szórólap",
+    type: "url" as const,
     destinationUrl: "https://ex.hu/a",
     createdAt: minutesAgo(5),
     isActive: true,
@@ -30,6 +31,7 @@ const rows: DashboardQrRow[] = [
   {
     id: "b",
     name: "Bolti tábla",
+    type: "url" as const,
     destinationUrl: "https://ex.hu/b",
     createdAt: minutesAgo(90),
     isActive: true,
@@ -39,6 +41,7 @@ const rows: DashboardQrRow[] = [
   {
     id: "c",
     name: "Plakát",
+    type: "url" as const,
     destinationUrl: `https://ex.hu/${"nagyon-hosszu-utvonal/".repeat(20)}`,
     createdAt: minutesAgo(3 * 24 * 60),
     isActive: true,
@@ -75,7 +78,7 @@ describe("DashboardQrList", () => {
 
   it("truncates long destinations and keeps the full URL as a tooltip", () => {
     render(<DashboardQrList qrCodes={rows} now={NOW} />);
-    const url = screen.getByTitle(rows[2].destinationUrl);
+    const url = screen.getByTitle(rows[2].destinationUrl!);
     expect(url).toHaveClass("truncate");
   });
 
@@ -100,6 +103,7 @@ describe("DashboardQrList", () => {
 const inactive = (id: string, scanCount: number, campaignId: string | null): DashboardQrRow => ({
   id,
   name: `Kikapcsolt ${id}`,
+  type: "url" as const,
   destinationUrl: "https://ex.hu/off",
   createdAt: minutesAgo(10),
   isActive: false,

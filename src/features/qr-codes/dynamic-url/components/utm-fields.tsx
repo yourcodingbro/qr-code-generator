@@ -5,8 +5,12 @@ import { useFormContext, useWatch } from "react-hook-form";
 
 import { FieldError } from "@/components/ui/field";
 import { messages } from "@/config/messages";
-import { validateDestinationUrl } from "@/lib/qr/destination-url";
-import { buildDestinationUrl, UTM_KEYS, type UtmKey } from "@/lib/qr/utm";
+import { validateDestinationUrl } from "@/features/qr-codes/dynamic-url/lib/destination-url";
+import {
+  buildDestinationUrl,
+  UTM_KEYS,
+  type UtmKey,
+} from "@/features/qr-codes/dynamic-url/lib/utm";
 
 type UtmFormShape = {
   destinationUrl: string;

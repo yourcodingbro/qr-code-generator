@@ -17,9 +17,11 @@ import {
 import { messages } from "@/config/messages";
 import { isReadableColorPair, type QrStyle } from "@/lib/qr/qr-style";
 
-import { QR_STYLE_ID } from "./qr-editor-tabs";
 import { QrPreview } from "./qr-preview";
 import { QrStyleControls } from "./qr-style-controls";
+
+/** id prefix of the drawer's style controls (e.g. "qr-style-fg" for the foreground colour). */
+export const QR_STYLE_ID = "qr-style";
 
 /**
  * "Edit" button + drawer for the QR design. Each opening starts a draft from the current

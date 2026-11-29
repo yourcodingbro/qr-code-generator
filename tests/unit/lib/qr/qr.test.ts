@@ -6,7 +6,7 @@ import {
   isValidQrSlug,
   QR_SLUG_PATTERN,
 } from "@/lib/qr/create-slug";
-import { validateDestinationUrl } from "@/lib/qr/destination-url";
+import { validateDestinationUrl } from "@/features/qr-codes/dynamic-url/lib/destination-url";
 import {
   buildQrOptions,
   DEFAULT_QR_STYLE,

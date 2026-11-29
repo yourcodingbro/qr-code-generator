@@ -32,6 +32,7 @@ describe("buildReportRows", () => {
         {
           id: "a",
           name: "Szórólap",
+          type: "url" as const,
           destinationUrl: "https://pelda.hu/?x=1#top",
           createdAt: "2026-11-01T10:00:00Z",
           scanCount: 9,
@@ -41,6 +42,7 @@ describe("buildReportRows", () => {
         {
           id: "b",
           name: "Kirakat",
+          type: "url" as const,
           destinationUrl: "https://pelda.hu/",
           createdAt: "2026-11-02T10:00:00Z",
           scanCount: 0,
@@ -64,6 +66,38 @@ describe("buildReportRows", () => {
         createdAt: "2026-11-02T10:00:00Z",
       },
     ]);
+  });
+});
+
+describe("buildReportRows for Event and Feedback codes", () => {
+  it("names the page they open instead of a URL", () => {
+    const [event, feedback] = buildReportRows(
+      [
+        {
+          id: "e",
+          name: "Vásár",
+          type: "event",
+          destinationUrl: null,
+          createdAt: "2026-11-01T10:00:00Z",
+          scanCount: 3,
+          isActive: true,
+          campaignId: "c",
+        },
+        {
+          id: "f",
+          name: "Pult",
+          type: "feedback",
+          destinationUrl: null,
+          createdAt: "2026-11-01T10:00:00Z",
+          scanCount: 1,
+          isActive: true,
+          campaignId: "c",
+        },
+      ],
+      new Map(),
+    );
+    expect(event.destinationUrl).toBe("Eseményoldal");
+    expect(feedback.destinationUrl).toBe("Visszajelzési űrlap");
   });
 });
 
@@ -105,6 +139,7 @@ describe("renderCampaignReport", () => {
   it("paginates long reports with long URLs", async () => {
     const rows = Array.from({ length: 80 }, (_, i) => ({
       name: `Kihelyezés ${i + 1} – Hősök tere, Kőszeg, Szűcs utca`,
+      type: "url" as const,
       destinationUrl: `https://pelda.hu/nagyon-hosszu-kampany-utvonal-${"x".repeat(80)}?ref=print&utm_source=qr&utm_medium=print&utm_campaign=karacsonyi-akcio&utm_content=placement-${i + 1}`,
       scanCount: 1000 - i,
       createdAt: "2026-11-01T10:00:00Z",

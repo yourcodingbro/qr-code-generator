@@ -11,9 +11,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { messages } from "@/config/messages";
-import type { QrCodeListItem as QrCodeRow } from "@/features/qr-codes/types";
+import {
+  qrTargetLabel,
+  qrTypeOf,
+  type QrCodeListItem as QrCodeRow,
+} from "@/features/qr-codes/types";
 import { formatDateTime } from "@/lib/format";
-import { buildRedirectUrl } from "@/lib/qr/create-slug";
+import { qrPayloadUrl } from "@/lib/qr/public-page";
 
 import { QrStatusBadge } from "./qr-status-badge";
 
@@ -53,9 +57,11 @@ export function QrCodeList({ qrCodes, qrBaseUrl }: { qrCodes: QrCodeRow[]; qrBas
               </Link>
               <QrStatusBadge isActive={qr.is_active} />
             </div>
-            <p className="mt-1 truncate text-sm text-muted-foreground">{qr.destination_url}</p>
+            <p className="mt-1 truncate text-sm text-muted-foreground">
+              {qrTargetLabel(qrTypeOf(qr), qr.destination_url, messages.qrTypes)}
+            </p>
             <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
-              {buildRedirectUrl(qr.slug, qrBaseUrl)}
+              {qrPayloadUrl(qrTypeOf(qr), qr.slug, qrBaseUrl)}
             </p>
             <div className="mt-3 flex gap-2">
               <Button asChild variant="outline" size="sm">
@@ -105,7 +111,7 @@ export function QrCodeList({ qrCodes, qrBaseUrl }: { qrCodes: QrCodeRow[]; qrBas
                   </span>
                 </TableCell>
                 <TableCell className="max-w-72 truncate text-muted-foreground">
-                  {qr.destination_url}
+                  {qrTargetLabel(qrTypeOf(qr), qr.destination_url, messages.qrTypes)}
                 </TableCell>
                 <TableCell>
                   <QrStatusBadge isActive={qr.is_active} />

@@ -18,12 +18,15 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/r/[slug]">) 
           "id, destination_url, is_active, utm_source, utm_medium, utm_campaign, utm_content, utm_term",
         )
         .eq("slug", value)
+        // Reserved for Dynamic URL codes: Event and Feedback codes open /events/… and
+        // /feedback/… directly, so their slugs are unknown here.
+        .eq("type", "url")
         .maybeSingle();
       if (error) throw new Error(`lookup failed (${error.code})`);
       return data
         ? {
             id: data.id,
-            destinationUrl: data.destination_url,
+            destinationUrl: data.destination_url ?? "",
             isActive: data.is_active,
             utm: {
               utm_source: data.utm_source,

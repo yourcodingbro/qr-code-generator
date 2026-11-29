@@ -7,6 +7,7 @@ const t = messages.landing;
 export const SAMPLE_QR_ROWS: DashboardQrRow[] = t.sampleRows.map((row, i) => ({
   id: `sample-${i + 1}`,
   name: row.name,
+  type: "url",
   destinationUrl: t.sampleDestination,
   createdAt: row.createdAt,
   isActive: true,

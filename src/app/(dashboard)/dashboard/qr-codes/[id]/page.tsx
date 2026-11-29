@@ -1,9 +1,10 @@
-import { ArrowLeft, BarChart3, Copy } from "lucide-react";
+import { ArrowLeft, BarChart3, Copy, ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getPublicEnv } from "@/config/env";
@@ -14,18 +15,48 @@ import { QrActiveSwitch } from "@/features/qr-codes/components/qr-active-switch"
 import { QrCodeForm } from "@/features/qr-codes/components/qr-code-form";
 import { qrEditorCardClass } from "@/features/qr-codes/components/qr-editor-spacing";
 import { QrStatusBadge } from "@/features/qr-codes/components/qr-status-badge";
-import { utmFromRecord } from "@/features/qr-codes/prefill";
+import { utmFromRecord } from "@/features/qr-codes/dynamic-url/prefill";
+import { eventFormFromContent, parseEventContent } from "@/features/qr-codes/events/schema";
+import { FeedbackResponses } from "@/features/qr-codes/feedback/components/feedback-responses";
+import { getFeedbackSummary, listFeedbackResponses } from "@/features/qr-codes/feedback/queries";
+import { parseFeedbackContent } from "@/features/qr-codes/feedback/schema";
 import { getQrCode } from "@/features/qr-codes/queries/qr-code-queries";
+import { qrTypeOf } from "@/features/qr-codes/types";
+import { publicQrPagePath, qrPayloadUrl } from "@/lib/qr/public-page";
 import { formatDateTime } from "@/lib/format";
-import { buildRedirectUrl } from "@/lib/qr/create-slug";
+
 import { parseQrStyle } from "@/lib/qr/qr-style";
 
 export const metadata: Metadata = { title: messages.qr.details };
 
-export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard/qr-codes/[id]">) {
+/** ?valaszok=N: the page of feedback responses. */
+const RESPONSES_PAGE_PARAM = "valaszok";
+
+export default async function QrCodeDetailPage({
+  params,
+  searchParams,
+}: PageProps<"/dashboard/qr-codes/[id]">) {
   const { id } = await params;
   const qr = await getQrCode(id);
   if (!qr) notFound();
+  const type = qrTypeOf(qr);
+  const event = type === "event" ? parseEventContent(qr.content) : null;
+  const feedback = type === "feedback" ? parseFeedbackContent(qr.content) : null;
+
+  // Feedback codes: the summary covers every response; the list shows one page of them.
+  let feedbackSection: React.ReactNode = null;
+  if (type === "feedback") {
+    const requested = Number((await searchParams)[RESPONSES_PAGE_PARAM] ?? 1);
+    const summary = await getFeedbackSummary(qr.id);
+    const page = await listFeedbackResponses(qr.id, requested, summary.responseCount);
+    feedbackSection = (
+      <FeedbackResponses
+        summary={summary}
+        page={page}
+        pageHref={(n) => `/dashboard/qr-codes/${qr.id}?${RESPONSES_PAGE_PARAM}=${n}`}
+      />
+    );
+  }
   // RLS: null if the campaign is not the user's (cannot happen: the FK enforces ownership).
   const [campaign, campaignOptions] = await Promise.all([
     qr.campaign_id ? getCampaign(qr.campaign_id) : null,
@@ -33,7 +64,8 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
   ]);
 
   const qrBaseUrl = getPublicEnv().NEXT_PUBLIC_QR_BASE_URL;
-  const redirectUrl = buildRedirectUrl(qr.slug, qrBaseUrl);
+  // What the printed code encodes: /r/… for URL codes, the public page for the others.
+  const qrUrl = qrPayloadUrl(type, qr.slug, qrBaseUrl);
   const t = messages.qr;
 
   return (
@@ -45,7 +77,12 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
       </Button>
       <PageHeader
         title={qr.name}
-        description={<QrStatusBadge isActive={qr.is_active} />}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <QrStatusBadge isActive={qr.is_active} />
+            {type !== "url" && <Badge variant="secondary">{messages.qrTypes[type].label}</Badge>}
+          </span>
+        }
         actions={
           <>
             <Button asChild size="lg" variant="outline">
@@ -65,14 +102,20 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
       <QrCodeForm
         qrCodeId={qr.id}
         qrBaseUrl={qrBaseUrl}
-        redirectUrl={redirectUrl}
+        slug={qr.slug}
+        qrUrl={qrUrl}
         fileName={`qr-${qr.slug}`}
+        type={type}
         inCampaign={qr.campaign_id !== null}
         defaultValues={{
           name: qr.name,
-          destinationUrl: qr.destination_url,
-          utm: utmFromRecord(qr),
           style: parseQrStyle(qr.style),
+          ...(type === "url" && {
+            destinationUrl: qr.destination_url ?? "",
+            utm: utmFromRecord(qr),
+          }),
+          ...(event && { event: eventFormFromContent(event) }),
+          ...(feedback && { feedback }),
         }}
         previewExtras={
           <Card className={qrEditorCardClass}>
@@ -84,6 +127,17 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
                 </p>
                 <QrActiveSwitch qrCodeId={qr.id} isActive={qr.is_active} />
               </div>
+              {type !== "url" && (
+                <Button asChild variant="outline" size="sm" className="justify-self-start">
+                  <a
+                    href={publicQrPagePath(type, qr.slug)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ExternalLink aria-hidden /> {messages.qrTypes[type].target}
+                  </a>
+                </Button>
+              )}
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t pt-4 text-sm">
                 <dt className="text-muted-foreground">{t.createdAt}</dt>
                 <dd>{formatDateTime(qr.created_at)}</dd>
@@ -108,6 +162,7 @@ export default async function QrCodeDetailPage({ params }: PageProps<"/dashboard
           </Card>
         }
       />
+      {feedbackSection && <div className="mt-10">{feedbackSection}</div>}
     </>
   );
 }

@@ -35,7 +35,8 @@ function setup() {
     <QrCodeForm
       qrCodeId={ID}
       qrBaseUrl="https://qr.example.com"
-      redirectUrl="https://qr.example.com/r/AbCdEfGh12"
+      slug="AbCdEfGh12"
+      qrUrl="https://qr.example.com/r/AbCdEfGh12"
       fileName="qr-AbCdEfGh12"
       defaultValues={defaults}
     />,
@@ -192,7 +193,8 @@ describe("QrCodeForm (edit)", () => {
     const props = {
       qrCodeId: ID,
       qrBaseUrl: "https://qr.example.com",
-      redirectUrl: "https://qr.example.com/r/AbCdEfGh12",
+      slug: "AbCdEfGh12",
+      qrUrl: "https://qr.example.com/r/AbCdEfGh12",
       fileName: "qr-AbCdEfGh12",
     };
     const standalone = { ...defaults, utm: { ...defaults.utm, utm_campaign: "" } };
@@ -236,6 +238,91 @@ describe("QrCodeForm (edit)", () => {
       await user.click(saveButtons()[1]);
       await waitFor(() => expect(updateQrCode).toHaveBeenCalledTimes(1));
       expect(updateQrCode).toHaveBeenCalledWith(ID, { name: "Szerkesztés alatt" });
+    });
+  });
+
+  describe("Event codes (edit after printing)", () => {
+    it("saves the whole event content when one of its fields changed", async () => {
+      const user = userEvent.setup();
+      render(
+        <QrCodeForm
+          qrCodeId={ID}
+          qrBaseUrl="https://qr.example.com"
+          slug="AbCdEfGh12"
+          qrUrl="https://qr.example.com/r/AbCdEfGh12"
+          fileName="qr-AbCdEfGh12"
+          type="event"
+          defaultValues={{
+            name: "Vásár",
+            style: DEFAULT_QR_STYLE,
+            event: {
+              title: "Karácsonyi vásár",
+              description: "",
+              start: "2026-12-24T18:00",
+              end: "2026-12-24T20:00",
+              timeZone: "Europe/Budapest",
+              venue: "Győr",
+              onlineUrl: "",
+              coverImagePath: null,
+            },
+          }}
+        />,
+      );
+      expect(screen.queryByLabelText("Cél URL")).not.toBeInTheDocument();
+      const venue = screen.getByLabelText("Helyszín (opcionális)");
+      await user.clear(venue);
+      await user.type(venue, "Sopron, Fő tér");
+      await user.click(saveButtons()[0]);
+      await waitFor(() => expect(updateQrCode).toHaveBeenCalledTimes(1));
+      expect(updateQrCode).toHaveBeenCalledWith(ID, {
+        event: expect.objectContaining({ title: "Karácsonyi vásár", venue: "Sopron, Fő tér" }),
+      });
+    });
+  });
+  describe("page preview on the detail page", () => {
+    it("shows the saved event page first, follows unsaved edits, and encodes /events/<slug>", async () => {
+      const user = userEvent.setup();
+      const qrUrl = "https://qr.example.com/events/AbCdEfGh12";
+      render(
+        <QrCodeForm
+          qrCodeId={ID}
+          qrBaseUrl="https://qr.example.com"
+          slug="AbCdEfGh12"
+          qrUrl={qrUrl}
+          fileName="qr"
+          type="event"
+          defaultValues={{
+            name: "Vásár",
+            style: DEFAULT_QR_STYLE,
+            event: {
+              title: "Karácsonyi vásár",
+              description: "",
+              start: "2026-12-24T18:00",
+              end: "2026-12-24T20:00",
+              timeZone: "Europe/Budapest",
+              venue: "Győr",
+              onlineUrl: "",
+              coverImagePath: null,
+            },
+          }}
+        />,
+      );
+      const preview = screen.getByTestId("page-preview");
+      expect(
+        within(preview).getByRole("heading", { name: "Karácsonyi vásár" }),
+      ).toBeInTheDocument();
+      const qrImage = screen.getByRole("img", { name: `Előnézet: ${qrUrl}` });
+      expect(
+        preview.compareDocumentPosition(qrImage) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
+      const title = screen.getByLabelText("Esemény címe");
+      await user.clear(title);
+      await user.type(title, "Áthelyezett vásár");
+      expect(
+        within(preview).getByRole("heading", { name: "Áthelyezett vásár" }),
+      ).toBeInTheDocument();
+      expect(updateQrCode).not.toHaveBeenCalled();
     });
   });
 });

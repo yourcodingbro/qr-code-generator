@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { messages } from "@/config/messages";
-import { validateDestinationUrl } from "@/lib/qr/destination-url";
+import { validateDestinationUrl } from "@/features/qr-codes/dynamic-url/lib/destination-url";
 
 /** Shared by the campaign form (client) and the campaign actions (server). */
 export function createCampaignSchema(qrBaseUrl: string) {

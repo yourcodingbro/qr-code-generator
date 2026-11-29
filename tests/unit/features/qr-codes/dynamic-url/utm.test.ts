@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDestinationUrl, utmParamsSchema } from "@/lib/qr/utm";
+import { buildDestinationUrl, utmParamsSchema } from "@/features/qr-codes/dynamic-url/lib/utm";
 
 describe("buildDestinationUrl", () => {
   it("returns the base URL byte-for-byte when nothing is configured", () => {

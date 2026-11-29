@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -10,6 +10,10 @@ vi.mock("@/features/qr-codes/actions/qr-code-actions", () => ({
   createQrCode: (...args: unknown[]) => createQrCode(...args),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh: vi.fn() }) }));
+const submitFeedback = vi.fn();
+vi.mock("@/features/qr-codes/feedback/actions", () => ({
+  submitFeedback: (...args: unknown[]) => submitFeedback(...args),
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // The real renderer needs a browser canvas; tiles and preview fall back gracefully.
 vi.mock("qr-code-styling", () => ({
@@ -24,11 +28,24 @@ vi.mock("qr-code-styling", () => ({
 
 import { QrCodeCreateForm } from "@/features/qr-codes/components/qr-code-create-form";
 import { campaignPrefill, duplicatePrefill } from "@/features/qr-codes/prefill";
+import { createQrCodeCreateSchema } from "@/features/qr-codes/schemas/qr-code-schema";
 import { DEFAULT_QR_STYLE } from "@/lib/qr/qr-style";
 
 const BASE = "https://qr.yourcodingbro.com";
 const CAMPAIGN = { id: "6f1f2b1e-0c6a-4c8e-9a51-0e0b1c2d3e4f", name: "Tavaszi akció" };
 const baseProps = { qrBaseUrl: BASE, campaigns: [CAMPAIGN], cancelHref: "/dashboard/qr-codes" };
+
+/** [top, bottom] Create buttons; both submit the same form. */
+const createButtons = () =>
+  screen.getAllByRole("button", { name: /QR-kód létrehozása|Létrehozás…/ });
+
+/** The payload must be valid input for the server action's own schema. */
+function serverAccepts(payload: unknown) {
+  const parsed = createQrCodeCreateSchema(BASE).safeParse(payload);
+  if (!parsed.success)
+    return { ok: false, issues: parsed.error.issues.map((i) => i.path.join(".")) };
+  return { ok: true, ...parsed.data };
+}
 
 beforeEach(() => {
   createQrCode.mockReset();
@@ -56,12 +73,12 @@ describe("QrCodeCreateForm", () => {
     const user = userEvent.setup();
     render(<QrCodeCreateForm {...baseProps} />);
     await fillDetails(user, "javascript:alert(1)");
-    await user.click(screen.getByRole("button", { name: "QR-kód létrehozása" }));
+    await user.click(createButtons()[0]);
     expect(await screen.findByText(/Csak http:\/\/ vagy https:\/\//)).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText("Cél URL"));
     await user.type(screen.getByLabelText("Cél URL"), `${BASE}/r/a8K2mP7xQs`);
-    await user.click(screen.getByRole("button", { name: "QR-kód létrehozása" }));
+    await user.click(createButtons()[0]);
     expect(await screen.findByText(/átirányítási hurok/)).toBeInTheDocument();
     expect(createQrCode).not.toHaveBeenCalled();
   });
@@ -72,16 +89,22 @@ describe("QrCodeCreateForm", () => {
     const user = userEvent.setup();
     render(<QrCodeCreateForm {...baseProps} />);
     await fillDetails(user, "https://yourcodingbro.com/contact");
-    await user.click(screen.getByRole("radio", { name: "Pontok stílusa: Elegáns" }));
-    await user.click(screen.getByRole("radio", { name: "Sarokkeret stílusa: Kör" }));
-    await user.click(screen.getByRole("radio", { name: "Sarokközép stílusa: Elegáns" }));
+    await user.click(screen.getByRole("button", { name: "Megjelenés szerkesztése" }));
+    const drawer = await screen.findByRole("dialog");
+    await user.click(within(drawer).getByRole("radio", { name: "Pontok stílusa: Elegáns" }));
+    await user.click(within(drawer).getByRole("radio", { name: "Sarokkeret stílusa: Kör" }));
+    await user.click(within(drawer).getByRole("radio", { name: "Sarokközép stílusa: Elegáns" }));
+    fireEvent.change(within(drawer).getByLabelText("Margó (csendes zóna)"), {
+      target: { value: "7" },
+    });
+    expect(within(drawer).getByText("7%")).toBeInTheDocument();
+    await user.click(within(drawer).getByRole("button", { name: "Alkalmazás" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-    fireEvent.change(screen.getByLabelText("Margó (csendes zóna)"), { target: { value: "7" } });
-    expect(screen.getByText("7%")).toBeInTheDocument();
-
-    const submit = screen.getByRole("button", { name: "QR-kód létrehozása" });
-    await user.click(submit);
-    await user.click(submit);
+    // Top and bottom buttons share the pending state: the second click does nothing.
+    const [top, bottom] = createButtons();
+    await user.click(top);
+    await user.click(bottom);
 
     await waitFor(() => expect(createQrCode).toHaveBeenCalledTimes(1));
     const payload = createQrCode.mock.calls[0][0];
@@ -95,15 +118,27 @@ describe("QrCodeCreateForm", () => {
         margin: 7,
         size: 1024,
       },
-      // Blank fields are submitted as "not configured".
-      campaignId: null,
+      // Raw form input; the server turns blanks into "not configured".
+      type: "url",
+      campaignId: "",
+      utm: {
+        utm_source: "",
+        utm_medium: "qr", // default for every new code
+        utm_campaign: "",
+        utm_content: "",
+        utm_term: "",
+      },
+    });
+    expect(serverAccepts(payload)).toMatchObject({
+      ok: true,
       utm: {
         utm_source: null,
-        utm_medium: "qr", // default for every new code
+        utm_medium: "qr",
         utm_campaign: null,
         utm_content: null,
         utm_term: null,
       },
+      campaignId: null,
     });
     expect(screen.getByTestId("preview-url").textContent).toBe(`${BASE}/r/${payload.slug}`);
 
@@ -118,6 +153,8 @@ describe("QrCodeCreateForm", () => {
       user_id: "u",
       name: "Tavaszi akció – szórólap",
       slug: "Tavasz2026",
+      type: "url",
+      content: null,
       destination_url: "https://pelda.hu/akcio?ref=print#ajanlat",
       is_active: true,
       created_at: "2026-03-02T09:00:00Z",
@@ -155,7 +192,7 @@ describe("QrCodeCreateForm", () => {
     expect(screen.getByTestId("final-destination")).toHaveTextContent(
       "utm_content=storefront-budapest#ajanlat",
     );
-    await user.click(screen.getByRole("button", { name: "QR-kód létrehozása" }));
+    await user.click(createButtons()[0]);
 
     await waitFor(() => expect(createQrCode).toHaveBeenCalledTimes(1));
     const payload = createQrCode.mock.calls[0][0];
@@ -164,8 +201,9 @@ describe("QrCodeCreateForm", () => {
       destinationUrl: "https://pelda.hu/akcio?ref=print#ajanlat",
       campaignId: CAMPAIGN.id,
       style: { dotStyle: "dots" },
-      utm: { utm_source: "qr", utm_content: "storefront-budapest", utm_term: null },
+      utm: { utm_source: "qr", utm_content: "storefront-budapest", utm_term: "" },
     });
+    expect(serverAccepts(payload).ok).toBe(true);
     expect(payload.slug).toMatch(/^[A-Za-z0-9]{10}$/);
     expect(payload.slug).not.toBe(original.slug);
   });
@@ -199,9 +237,11 @@ describe("QrCodeCreateForm", () => {
       "https://pelda.hu/?utm_medium=qr",
     );
     await user.clear(medium);
-    await user.click(screen.getByRole("button", { name: "QR-kód létrehozása" }));
+    await user.click(createButtons()[0]);
     await waitFor(() => expect(createQrCode).toHaveBeenCalledTimes(1));
-    expect(createQrCode.mock.calls[0][0].utm.utm_medium).toBeNull();
+    const payload = createQrCode.mock.calls[0][0];
+    expect(payload.utm.utm_medium).toBe("");
+    expect(serverAccepts(payload)).toMatchObject({ ok: true, utm: { utm_medium: null } });
   });
 
   it("keeps a cleared utm_medium when duplicating", () => {
@@ -213,6 +253,8 @@ describe("QrCodeCreateForm", () => {
           user_id: "u",
           name: "Eredeti",
           slug: "AbCdEfGh12",
+          type: "url",
+          content: null,
           destination_url: "https://pelda.hu/",
           is_active: true,
           style: null,
@@ -270,29 +312,42 @@ describe("QrCodeCreateForm", () => {
     });
   });
 
-  it("splits the editor into Data and Preview tabs that share one form", async () => {
-    const user = userEvent.setup();
-    createQrCode.mockResolvedValue({ ok: true, data: { id: "new-id" } });
-    render(<QrCodeCreateForm {...baseProps} />);
-    const tab = (name: string) => screen.getByRole("tab", { name });
-    expect(tab("Adatok")).toHaveAttribute("aria-selected", "true");
+  describe("page preview of Event and Feedback codes", () => {
+    it("shows the live event page above the QR code, which encodes /events/<slug>", async () => {
+      const user = userEvent.setup();
+      render(<QrCodeCreateForm {...baseProps} type="event" />);
+      const preview = screen.getByTestId("page-preview");
+      await user.type(screen.getByLabelText("Esemény címe"), "Karácsonyi vásár – Győr");
+      expect(
+        within(preview).getByRole("heading", { name: "Karácsonyi vásár – Győr" }),
+      ).toBeInTheDocument();
+      await user.type(screen.getByLabelText("Helyszín (opcionális)"), "Széchenyi tér");
+      expect(within(preview).getByText("Széchenyi tér")).toBeInTheDocument();
 
-    // Invalid name while on Preview: saving opens Data and focuses the name.
-    await user.click(tab("Előnézet"));
-    await user.click(screen.getByRole("button", { name: "QR-kód létrehozása" }));
-    await waitFor(() => expect(tab("Adatok")).toHaveAttribute("aria-selected", "true"));
-    expect(screen.getByLabelText("Név")).toHaveFocus();
+      const url = screen.getByTestId("preview-url").textContent ?? "";
+      expect(url).toMatch(new RegExp(`^${BASE}/events/[A-Za-z0-9]{10}$`));
+      expect(screen.getByTestId("page-preview-url")).toHaveTextContent(url.replace("https://", ""));
+      // Preview order: the page first, then the QR image.
+      const qrImage = screen.getByRole("img", { name: `Előnézet: ${url}` });
+      expect(
+        preview.compareDocumentPosition(qrImage) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      // Calendar actions are inert in the preview.
+      expect(within(preview).queryAllByRole("link")).toEqual([]);
+    });
 
-    await fillDetails(user, "https://pelda.hu");
-    await user.click(tab("Előnézet"));
-    fireEvent.change(screen.getByLabelText(/Margó/i), { target: { value: "9" } });
-    await user.click(tab("Adatok"));
-    expect(screen.getByLabelText("Név")).toHaveValue("Névjegy");
-    await user.click(screen.getByRole("button", { name: "QR-kód létrehozása" }));
-    await waitFor(() => expect(createQrCode).toHaveBeenCalledTimes(1));
-    expect(createQrCode.mock.calls[0][0]).toMatchObject({
-      name: "Névjegy",
-      style: { margin: 9 },
+    it("previews the feedback page without submitting anything", async () => {
+      const user = userEvent.setup();
+      render(<QrCodeCreateForm {...baseProps} type="feedback" />);
+      const preview = screen.getByTestId("page-preview");
+      await user.clear(screen.getByLabelText("Köszönő üzenet"));
+      await user.type(screen.getByLabelText("Köszönő üzenet"), "Hálásan köszönjük!");
+      await user.click(within(preview).getByRole("radio", { name: "5 csillag az 5-ből" }));
+      await user.click(within(preview).getByRole("button", { name: "Küldés" }));
+      expect(within(preview).getByRole("status")).toHaveTextContent("Hálásan köszönjük!");
+      expect(submitFeedback).not.toHaveBeenCalled();
+      expect(createQrCode).not.toHaveBeenCalled(); // the preview never submits the editor
+      expect(screen.getByTestId("preview-url").textContent).toMatch(/\/feedback\/[A-Za-z0-9]{10}$/);
     });
   });
 

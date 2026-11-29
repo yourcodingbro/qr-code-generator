@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { buildDestinationUrl, campaignUtmValue } from "@/lib/qr/utm";
+import { buildDestinationUrl, campaignUtmValue } from "@/features/qr-codes/dynamic-url/lib/utm";
 
 import { asRole, createTestDb, createUser, hash, humanScan } from "./db-helpers";
 

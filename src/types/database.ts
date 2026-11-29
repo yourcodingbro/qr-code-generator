@@ -107,13 +107,15 @@ export type Database = {
           utm_medium: string | null
           utm_source: string | null
           utm_term: string | null
+          content: Json | null
           created_at: string
-          destination_url: string
+          destination_url: string | null
           id: string
           is_active: boolean
           name: string
           slug: string
           style: Json | null
+          type: string
           updated_at: string
           user_id: string
         }
@@ -124,13 +126,15 @@ export type Database = {
           utm_medium?: string | null
           utm_source?: string | null
           utm_term?: string | null
+          content?: Json | null
           created_at?: string
-          destination_url: string
+          destination_url?: string | null
           id?: string
           is_active?: boolean
           name: string
           slug: string
           style?: Json | null
+          type?: string
           updated_at?: string
           user_id: string
         }
@@ -141,13 +145,15 @@ export type Database = {
           utm_medium?: string | null
           utm_source?: string | null
           utm_term?: string | null
+          content?: Json | null
           created_at?: string
-          destination_url?: string
+          destination_url?: string | null
           id?: string
           is_active?: boolean
           name?: string
           slug?: string
           style?: Json | null
+          type?: string
           updated_at?: string
           user_id?: string
         }
@@ -158,6 +164,41 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "campaigns"
             referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      qr_feedback_responses: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: number
+          qr_code_id: string
+          rating: number
+          submission_key: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: never
+          qr_code_id: string
+          rating: number
+          submission_key: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: never
+          qr_code_id?: string
+          rating?: number
+          submission_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qr_feedback_responses_qr_code_id_fkey"
+            columns: ["qr_code_id"]
+            isOneToOne: false
+            referencedRelation: "qr_codes"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -247,6 +288,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_feedback_summary: {
+        Args: { p_qr_code_id: string }
+        Returns: { average_rating: number | null; response_count: number }[]
+      }
+      get_public_qr_page: {
+        Args: { p_slug: string }
+        Returns: {
+          content: Json | null
+          id: string
+          is_active: boolean
+          type: string
+          updated_at: string
+        }[]
+      }
+      submit_feedback: {
+        Args: { p_comment: string | null; p_rating: number; p_slug: string; p_submission_key: string }
+        Returns: string
+      }
       get_campaigns_overview: {
         Args: never
         Returns: {
@@ -263,7 +322,8 @@ export type Database = {
         Returns: {
           campaign_id: string | null
           created_at: string
-          destination_url: string
+          destination_url: string | null
+          type: string
           id: string
           is_active: boolean
           name: string
